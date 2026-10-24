@@ -1,0 +1,83 @@
+# Nodus em containers:  docker compose up --build   →   http://localhost:3000
+#
+# Só o frontend é exposto. A API e o Postgres ficam na rede interna; a API só
+# aceita requisições do proxy /api do Next (PROXY_SECRET).
+#
+# Ordem de subida: db (healthy) → migrate (aplica o schema e termina) → api (healthy) → web.
+#
+# Modo produção: cookie de sessão Secure (__Host-). Abra por http://localhost
+# (Chrome, Edge e Firefox tratam localhost como contexto seguro). Para servir
+# na rede ou na internet, coloque HTTPS na frente (proxy reverso) e remova
+# FORCE_HTTPS=false.
+
+name: nodus
+
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://nodus:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}@db:5432/nodus
+  JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env (veja .env.example)}
+  PROXY_SECRET: ${PROXY_SECRET:?Defina PROXY_SECRET no arquivo .env (veja .env.example)}
+  INVITE_CODE: ${INVITE_CODE:?Defina INVITE_CODE no arquivo .env (veja .env.example)}
+  REGISTRATION_MODE: ${REGISTRATION_MODE:-invite}
+  APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
+  ENABLE_DEMO: ${ENABLE_DEMO:-false}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: nodus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      POSTGRES_DB: nodus
+    volumes:
+      - nodus-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nodus -d nodus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ./backend
+      target: migrate
+    environment:
+      # O mesmo env da API: o seed (só com ENABLE_DEMO=true) carrega a config dela.
+      <<: *api-env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      <<: *api-env
+      PORT: 3333
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+    environment:
+      API_URL: http://api:3333
+      PROXY_SECRET: ${PROXY_SECRET}
+      LEGAL_OWNER_NAME: ${LEGAL_OWNER_NAME:?Defina LEGAL_OWNER_NAME no arquivo .env}
+      LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:?Defina LEGAL_CONTACT_EMAIL no arquivo .env}
+      LEGAL_PROVIDERS: ${LEGAL_PROVIDERS:-Servidor próprio (Docker)}
+      FORCE_HTTPS: ${FORCE_HTTPS:-false}
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  nodus-pg:

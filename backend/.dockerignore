@@ -1,0 +1,14 @@
+node_modules
+dist
+src/generated
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+test/.tmp
+coverage
+
+# Postgres local (npm run db:local)
+.pgdata/
+.pgdata.ok

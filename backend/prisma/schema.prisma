@@ -1,0 +1,184 @@
+// Nodus — modelo de dados
+//
+// Decisões que valem ser lidas antes de mexer aqui:
+//
+// 1. Dinheiro é Int em CENTAVOS (amountCents, budgetCents). Float acumula erro
+//    binário (0.1 + 0.2 !== 0.3); num app financeiro isso aparece como saldo
+//    "R$ 0,01" fantasma. Toda conversão para reais acontece só na borda (UI).
+//
+// 2. Transaction.date é String "YYYY-MM-DD", não DateTime. Um lançamento é uma
+//    data de calendário, não um instante. Com DateTime, "06/10" vira
+//    2026-10-06T00:00Z e aparece como 05/10 em UTC-3. Como string ISO, a ordem
+//    lexicográfica é a ordem cronológica, então filtros por mês são simples
+//    comparações (date >= "2026-10-01" AND date <= "2026-10-31") e usam índice.
+//
+// 3. O tipo (INCOME/EXPENSE) mora SÓ na categoria. A transação herda o tipo da
+//    categoria — não existe como guardar uma "receita" numa categoria de despesa.
+//
+// 4. `kind` é String validada pela API (Zod). Nasceu assim no SQLite (sem enum
+//    nativo) e ficou: um enum no Postgres exigiria migração a cada tipo novo e
+//    não traria validação que o Zod já não faça na borda.
+//
+// 5. Cartão de crédito separa DUAS datas que a conta corrente não separa:
+//    - quando você GASTOU (Transaction.date) → é aí que a despesa conta, nas
+//      categorias, orçamentos e gráficos do mês da compra;
+//    - quando o dinheiro SAIU DA CONTA (CardPayment.date) → pagar a fatura não
+//      é despesa, é transferência: reduz o saldo em conta e zera a fatura.
+//    Assim nada é contado duas vezes.
+//
+// 6. Transaction.statement guarda a fatura ("AAAA-MM" do VENCIMENTO) em que a
+//    compra caiu, calculada no momento do lançamento a partir do dia de
+//    fechamento. Fica gravada para que faturas já pagas não mudem se o dia de
+//    fechamento do cartão for alterado depois.
+//
+// 7. Segurança (migração "seguranca"):
+//    - User.sessionVersion entra no JWT. Trocar a senha, "sair de todos os
+//      dispositivos" ou excluir a conta incrementa o número e derruba na hora
+//      toda sessão emitida antes (JWT sozinho não tem como ser revogado).
+//    - User.termsAcceptedAt/termsVersion registram o aceite dos Termos e da
+//      Política de Privacidade (prova do aceite exigida pela LGPD, art. 8º §2º).
+//    - LoginThrottle conta tentativas por E-MAIL (hash), exista a conta ou não:
+//      3 erros bloqueiam 15 min, depois 1 h, depois 24 h. Chavear pelo e-mail
+//      e não pelo usuário impede descobrir quais e-mails têm conta.
+//    - RateLimitHit guarda os contadores de requisições por IP das rotas de
+//      autenticação no banco, para valer entre instâncias (serverless).
+//    Datas desses dois modelos são epoch em milissegundos (BigInt), porque as
+//    escritas são feitas por SQL atômico (INSERT ... ON CONFLICT ... RETURNING).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+// Postgres (Neon na Vercel; Postgres embutido em desenvolvimento e nos testes).
+// A URL não fica aqui: vem do prisma.config.ts (CLI) e do config/database.ts (app).
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessionVersion  Int       @default(0)
+  termsAcceptedAt DateTime?
+  termsVersion    String?
+
+  categories   Category[]
+  transactions Transaction[]
+  cards        Card[]
+  cardPayments CardPayment[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  kind        String // "INCOME" | "EXPENSE"
+  color       String
+  budgetCents Int? // limite mensal (só faz sentido para despesas)
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([userId, kind, name])
+  @@map("categories")
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String
+  categoryId  String
+  description String
+  amountCents Int // sempre positivo; o sinal vem do kind da categoria
+  date        String // "YYYY-MM-DD"
+
+  // Cartão (null = direto da conta)
+  cardId           String?
+  statement        String? // "YYYY-MM" do vencimento da fatura
+  installmentGroup String? // parcelas da mesma compra compartilham este id
+  installmentIndex Int? // 1..N
+  installmentCount Int? // N
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // NoAction (não Restrict): no Postgres, RESTRICT é checado na hora e quebraria
+  // o DELETE em cascata de um usuário (categorias e lançamentos somem no mesmo
+  // comando, em ordem indefinida). NO ACTION confere no fim do comando: apagar
+  // categoria/cartão com lançamentos continua proibido; apagar a conta inteira, não.
+  category Category @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  card     Card?    @relation(fields: [cardId], references: [id], onDelete: NoAction)
+
+  @@index([userId, date])
+  @@index([categoryId])
+  @@index([cardId, statement])
+  @@index([installmentGroup])
+  @@map("transactions")
+}
+
+model Card {
+  id         String   @id @default(uuid())
+  userId     String
+  name       String
+  color      String
+  closingDay Int // 1–31; em meses curtos vale o último dia
+  dueDay     Int // 1–31
+  limitCents Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  payments     CardPayment[]
+
+  @@unique([userId, name])
+  @@map("cards")
+}
+
+model CardPayment {
+  id          String   @id @default(uuid())
+  userId      String
+  cardId      String
+  statement   String // "YYYY-MM" do vencimento da fatura paga
+  amountCents Int
+  date        String // "YYYY-MM-DD" em que o dinheiro saiu da conta
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([cardId, statement])
+  @@map("card_payments")
+}
+
+model LoginThrottle {
+  key           String  @id // sha256 do e-mail normalizado
+  failures      Int     @default(0)
+  level         Int     @default(0) // 1 = 15 min, 2 = 1 h, 3 = 24 h
+  lastAttemptAt BigInt? // última tentativa (inclusive a que está em andamento)
+  lockedUntil   BigInt?
+
+  @@map("login_throttle")
+}
+
+model RateLimitHit {
+  key     String @id
+  hits    Int
+  resetAt BigInt
+
+  @@index([resetAt])
+  @@map("rate_limit_hits")
+}

@@ -1,0 +1,33 @@
+# dependências e builds
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# client gerado pelo Prisma (recriado no npm install)
+backend/src/generated/
+
+# ambiente
+.env
+.env.local
+.env.*.local
+!.env.example
+deploy.env
+
+# SQLite
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/test/.tmp/
+
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+npm-debug.log*
+
+# Postgres local de versões anteriores (hoje fica em %LOCALAPPDATA%\Nodus\pgdata)
+backend/.pgdata/

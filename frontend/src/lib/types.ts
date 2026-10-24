@@ -1,0 +1,142 @@
+export type Kind = 'INCOME' | 'EXPENSE';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  kind: Kind;
+  color: string;
+  budgetCents: number | null;
+  position: number;
+  transactionCount: number;
+}
+
+export interface Transaction {
+  id: string;
+  description: string;
+  amountCents: number;
+  date: string; // YYYY-MM-DD
+  categoryId: string;
+  kind: Kind;
+  /** null = saiu/entrou direto da conta */
+  cardId: string | null;
+  /** "AAAA-MM" do vencimento da fatura */
+  statement: string | null;
+  installmentGroup: string | null;
+  installmentIndex: number | null;
+  installmentCount: number | null;
+  createdAt: string;
+  /** Só no cliente: lançamento otimista ainda não confirmado pela API. */
+  pending?: boolean;
+}
+
+/** Pagamento de fatura: tira da conta, zera o cartão — não é despesa. */
+export interface CardPayment {
+  id: string;
+  cardId: string;
+  statement: string;
+  amountCents: number;
+  date: string;
+  createdAt?: string;
+}
+
+export type StatementStatus = 'future' | 'open' | 'closed' | 'overdue' | 'paid';
+
+export interface StatementSummary {
+  statement: string;
+  closingDate: string;
+  dueDate: string;
+  totalCents: number;
+  paidCents: number;
+  remainingCents: number;
+  status: StatementStatus;
+  count: number;
+}
+
+export interface Card {
+  id: string;
+  name: string;
+  color: string;
+  closingDay: number;
+  dueDay: number;
+  limitCents: number | null;
+  transactionCount: number;
+  owedCents: number;
+  futureCents: number;
+  availableLimitCents: number | null;
+  statements: StatementSummary[];
+}
+
+export interface StatementDetail {
+  items: (Pick<Transaction, 'id' | 'description' | 'amountCents' | 'date' | 'categoryId' | 'kind' | 'installmentIndex' | 'installmentCount'>)[];
+  payments: Pick<CardPayment, 'id' | 'amountCents' | 'date'>[];
+}
+
+export interface MemoryEntry {
+  description: string;
+  categoryId: string;
+}
+
+export interface FlowNode {
+  name: string;
+  color: string;
+  role: 'source' | 'hub' | 'sink' | 'saving' | 'deficit';
+  valueCents: number;
+}
+
+export interface Overview {
+  month: string;
+  today: string;
+  daysInMonth: number;
+  elapsedDays: number;
+  isCurrentMonth: boolean;
+  totals: {
+    incomeCents: number;
+    expenseCents: number;
+    netCents: number;
+    savingsRate: number | null;
+    balanceCents: number;
+    cardExpenseCents: number;
+    scheduled: { expenseCents: number; incomeCents: number; count: number };
+    transactionCount: number;
+    zeroSpendDays: number;
+    previous: { incomeCents: number; expenseCents: number; netCents: number };
+    previousToDate: { incomeCents: number; expenseCents: number; day: number };
+  };
+  account: {
+    balanceCents: number;
+    cardsOwedCents: number;
+    availableCents: number;
+    futureInstallmentsCents: number;
+  };
+  projection: { expenseCents: number; incomeCents: number; netCents: number; lowConfidence: boolean } | null;
+  pace: {
+    day: number;
+    currentCents: number | null;
+    previousCents: number | null;
+    projectedCents: number | null;
+    budgetCents: number | null;
+  }[];
+  categories: {
+    id: string;
+    name: string;
+    color: string;
+    kind: Kind;
+    totalCents: number;
+    scheduledCents: number;
+    budgetCents: number | null;
+    share: number;
+    count: number;
+  }[];
+  flow: { nodes: FlowNode[]; links: { source: number; target: number; valueCents: number }[] } | null;
+  months: { month: string; incomeCents: number; expenseCents: number; netCents: number }[];
+  heatmap: { start: string; end: string; maxCents: number; days: Record<string, number> };
+  weekdays: { weekday: number; totalCents: number; avgCents: number }[];
+  top: { id: string; description: string; amountCents: number; date: string; categoryId: string }[];
+}
