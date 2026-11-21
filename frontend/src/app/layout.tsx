@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
   referrer: 'same-origin',
   formatDetection: { telephone: false, email: false, address: false },
+  // iPhone/iPad: "Adicionar à Tela de Início" abre sem a barra do Safari. O ícone
+  // vem de src/app/apple-icon.png (180 px, sem transparência: o iOS arredonda).
+  // statusBarStyle 'default': a barra de status fica acima do app, nada some atrás do notch.
+  appleWebApp: { capable: true, title: 'Nodus', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
