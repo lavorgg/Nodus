@@ -90,7 +90,8 @@ export const config = {
     {
       // Páginas apenas: /api tem o próprio tratamento (route handler) e os
       // estáticos versionados não precisam de CSP por requisição.
-      source: '/((?!api/|_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)',
+      source:
+        '/((?!api/|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|icons/|manifest.webmanifest|robots.txt).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
