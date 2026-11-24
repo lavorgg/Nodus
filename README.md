@@ -29,7 +29,7 @@ Prefere campos? O botão **Novo lançamento** (ou a tecla `n`) abre um formulár
 7. [O que foi validado (e como)](#7-o-que-foi-validado-e-como)
 8. [Limitações conhecidas e próximos passos](#8-limitações-conhecidas-e-próximos-passos)
 9. [Problemas comuns](#9-problemas-comuns)
-10. **[Publicando na Vercel → docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md)** · Segurança e LGPD → [docs/SEGURANCA.md](docs/SEGURANCA.md)
+10. Segurança e LGPD → [docs/SEGURANCA.md](docs/SEGURANCA.md)
 
 ---
 
