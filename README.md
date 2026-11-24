@@ -35,6 +35,10 @@ Prefere campos? O botão **Novo lançamento** (ou a tecla `n`) abre um formulár
 
 ## 0. Atualizando de uma versão anterior (sem perder dados)
 
+### Para a v4.2 (filtros no Painel e na Fita)
+
+**Sem migração** e sem dependência nova: é só publicar (merge na `main`) ou, na sua máquina, `git pull` e reiniciar a API e o site.
+
 ### Para a v4.1 (formulário, forma de pagamento e observação)
 
 Uma migração nova (`20261124120000_forma_pagamento_observacao`) que **só adiciona duas colunas vazias** em `transactions`. Nenhum lançamento existente muda: os antigos ficam com forma "não informada" e sem observação.
@@ -205,14 +209,14 @@ Abra **<http://localhost:3000>** e clique em **"Usar a conta de demonstração"*
 ### 2.4 Testes e verificações
 
 ```bash
-# backend: 98 testes (datas, faturas, painel, API ponta a ponta com Postgres real, segurança, LGPD, forma e observação)
+# backend: 113 testes (datas, faturas, painel, filtros, API ponta a ponta com Postgres real, segurança, LGPD, forma e observação)
 # (os testes sobem um Postgres próprio na porta 54329; não precisa do db:local ligado)
 cd backend
 npm test
 npm run typecheck
 npm run build
 
-# frontend: 87 testes (parser com @cartão e 10x, faturas, valores, leituras do mês, regras do proxy /api, formulário)
+# frontend: 95 testes (parser com @cartão e 10x, faturas, valores, leituras do mês, regras do proxy /api, formulário, filtros)
 cd ../frontend
 npm test
 npm run typecheck
@@ -320,6 +324,35 @@ O lançamento rápido **não** tem forma de pagamento nem observação, de prop�
 - **Começou no campo rápido?** Com texto digitado, o botão leva o que já foi entendido (valor, data, categoria, cartão, parcelas, descrição) para o formulário. Salvou: o campo rápido é limpo. Cancelou: o texto continua lá.
 - **Depois de lançado:** abra o lançamento na fita (clique ou `Enter`) para adicionar ou mudar a observação e a forma.
 - **Filtrar a fita** também procura pela forma e pela observação (ex.: `pix`, `boleto`, `nota fiscal`). A busca da API (`?q=`) olha descrição e observação.
+
+### Filtros de despesas (Painel e Fita)
+
+A barra **Filtrar despesas**, no topo do Painel e da Fita, responde "com o que eu gastei?":
+
+| Filtro | Regras |
+|---|---|
+| **Categorias** | Até 6 de uma vez. Ficam **lado a lado**: cada uma com seus números, sua linha e sua barra, **nunca somadas**. Só categorias de despesa. |
+| **Pago com** | Uma escolha: um cartão, todos os cartões, toda a conta, uma forma (Pix, débito, dinheiro, boleto, cheque, transferência) ou "forma não informada". Cartão filtra pela **data da compra** (como todo o Painel), não pela fatura: para a fatura, use Cartões. |
+
+**No Painel filtrado:**
+- **Resumo por categoria:** total até hoje, comparação com o mesmo dia do mês passado, projeção, orçamento e programado.
+- **Gráficos:**
+  - Ritmo de gasto: uma linha por categoria. Com uma só, também mês passado e projeção.
+  - Com o que você pagou: cada categoria separada, por cartão e forma. Sem categoria escolhida, mostra por categoria.
+  - Doze meses e dias da semana: uma barra por categoria.
+  - Maiores despesas.
+- **Calendário:** aparece só com **uma** categoria. Ele pinta cada dia com uma cor só, então não mostra duas sem misturar.
+- **O que some:** o fluxo receitas → despesas, as leituras de sobra e o Selo. Sem receitas, não fazem sentido.
+- **O que continua sem filtro:** saldo e faturas (não se dividem por categoria). O resumo mostra o disponível do mês inteiro.
+- **Orçamento:** só com filtro **só por categoria**. O orçamento do Mercado é do Mercado inteiro, não só do que foi no Nubank.
+- **Forma de pagamento só existe desde a v4.1.** Filtrando por uma forma, o período anterior ao primeiro lançamento com forma aparece como **"sem histórico"**, não como R$ 0 (que daria um "+400%" falso).
+
+**Na Fita filtrada:**
+- Só as despesas que passam no filtro. Receitas e pagamentos de fatura saem da lista.
+- O topo mostra um total por categoria, nunca a soma.
+- A busca de texto continua valendo junto.
+
+O filtro fica guardado como o mês: na aba. Sobrevive ao F5 e à troca entre Painel e Fita, e some ao fechar a aba. Sem filtro, o Painel ganhou o quadro **Com o que você pagou** (despesas do mês por cartão e forma).
 
 ### Cartão de crédito: como o dinheiro é contado
 
@@ -433,13 +466,16 @@ nodus/
 | POST | `/api/cards/:id/payments` | paga (total ou parcial); recusa valor acima do restante |
 | DELETE | `/api/cards/payments/:id` | desfaz um pagamento |
 | GET | `/api/transactions/export?month=AAAA-MM` | CSV |
-| GET | `/api/overview?month=AAAA-MM&today=AAAA-MM-DD` | **tudo** do painel numa requisição |
+| GET | `/api/overview?month=AAAA-MM&today=AAAA-MM-DD` | **tudo** do painel numa requisição; `paidWith` traz a quebra por cartão e forma |
+| | `&categories=id1,id2` · `&paidWith=card:<id>\|cards\|account\|method:PIX\|method:none…` | filtros (v4.2): devolve `filtered` com um grupo por categoria (lado a lado); categoria de receita ou de outra conta e cartão de outra conta são ignorados |
 
 Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo `code`, nunca pelo texto.
 
 ---
 
 ## 6. Decisões e trade-offs
+
+**Filtros lado a lado, calculados na API (v4.2).** O `/api/overview` devolve números já agregados, então o navegador não tem como filtrar. O filtro vira parâmetro e roda antes da matemática, numa função pura separada (`overview.filter.ts`), com os mesmos lançamentos já buscados (sem consulta extra, exceto a data da primeira forma registrada quando o filtro é por forma). Várias categorias viram **grupos independentes**: nenhum número do resultado é a soma delas (há teste que confere isso). Quando duas categorias escolhidas têm a mesma cor (a paleta tem 8), o gráfico dá à segunda a próxima cor livre; a legenda sempre mostra nome e cor. A Fita filtra no navegador com as mesmas regras (`lib/filters.ts`), sobre os lançamentos do mês que já estão na tela.
 
 **Forma de pagamento é descritiva, e só fora do cartão (v4.1).** Pix, débito, dinheiro, boleto, cheque e transferência tiram da conta do mesmo jeito, então a forma não entra em nenhuma conta do saldo, da fatura ou do painel. Com cartão ela é sempre `null`: o cartão já é a forma, e guardar as duas abriria espaço para contradição ("cartão Nubank, forma Pix"). Mover um lançamento para um cartão limpa a forma; pedir forma para um lançamento do cartão é recusado (`PAYMENT_METHOD_WITH_CARD`). É `String` validada pelo Zod, como o `kind`. "Recorrente" não entra na lista: é frequência, não forma (aluguel recorrente no boleto, assinatura recorrente no cartão), e vai ser um recurso próprio.
 
@@ -491,6 +527,22 @@ Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo 
 
 Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projeto foi construído:
 
+- **v4.2 (filtros):** **15 testes** novos no backend:
+  - 11 unitários da função de filtros: lado a lado sem soma, orçamento só com filtro só por categoria, cartão pela data da compra, estorno fora, "sem histórico" antes da primeira forma, as 5 opções de "pago com", saneamento do filtro;
+  - 4 de integração: Painel sem filtro intacto, isolamento entre contas, validação.
+
+  Mais **8 de frontend** (filtro guardado, parâmetros, limpeza de categoria e cartão excluídos, totais da Fita lado a lado, cores repetidas). **Chrome real, build de produção: 13 fluxos**:
+  - os totais na tela batem com a soma conferida direto na API, e a soma das categorias **não** aparece;
+  - tabela do ritmo com uma coluna por categoria;
+  - calendário só com uma categoria;
+  - Fita com o mesmo total do Painel e sem receitas nem pagamentos de fatura;
+  - o filtro sobrevive ao F5 e à troca de tela;
+  - busca de texto junto com o filtro;
+  - 7ª categoria desabilitada;
+  - conta nova com Pix só a partir de hoje mostra "sem histórico";
+  - celular sem rolagem lateral.
+
+  **axe-core sem violações** (Painel filtrado, seletor aberto, Fita filtrada, celular) e zero erros de console.
 - **v4.1 (formulário, forma, observação):** **9 testes de integração** novos no backend (forma aceita e recusada, forma com cartão recusada na criação e na edição, mover para o cartão limpa a forma, observação aparada e vazia → `null`, limite de 500, observação nasce e muda em **todas as parcelas** enquanto a descrição continua por parcela, isolamento entre contas e entre compras, busca pela observação, CSV com a forma e a observação protegida contra fórmula, exportação LGPD com os campos novos) e **13 de frontend** (regras do formulário, plano de parcelas, o que vai no PATCH). **Mutação proposital** da propagação da observação e da limpeza da forma: os testes pegam as duas. **Migração:** o SQL é idêntico ao que o motor oficial de migrações do Prisma 7.10.1 gera (versão WebAssembly, a mesma do Prisma instalado); o banco montado pelas migrations bate item por item (88 colunas, índices e restrições) com o montado direto do `schema.prisma`; e um banco no formato v4.0.1 com **300 lançamentos** passou pela migração com quantidade, soma e conteúdo idênticos. **Navegador real (Chrome), build de produção: 19 fluxos** (botão e tecla `n`, foco no valor, validação com foco no campo, receita filtra categorias, lançar com Pix e observação, parcelado 6x com prévia das faturas, editar a observação na 1ª parcela e conferir na 2ª no mês seguinte, trocar a forma depois, lançamento rápido intacto, texto levado do campo rápido para o formulário, cancelar sem perder o texto, **API derrubada no meio do lançamento** sem perder nada, filtro por forma e observação, `n` não descarta uma edição aberta, celular), **axe-core sem violações** (Fita, formulário novo, edição de parcela, formulário no celular) e zero erros de console.
 
 - **v4 (Postgres):** os testes de backend rodam contra um **Postgres real** (embutido), inclusive o de 20 logins simultâneos com pool de 5 conexões. Mutação proposital da trava de concorrência é detectada (20 senhas conferidas em vez de 3). `db:import-sqlite` testado com bancos no formato v3.1 e v3.2 (547 lançamentos e 24 pagamentos, somas iguais dos dois lados), recusa banco não vazio, backup → restauração ida e volta, e login com o hash de senha importado. `vercel build` (CLI oficial 65.2) gera a Function da API (entrada `src/app.js`) e o site Next sem erros. Os 19 fluxos no navegador, as 10 checagens de teclado e o axe (24 combinações, zero violações) foram refeitos com a API de produção sobre Postgres.
@@ -530,7 +582,7 @@ Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projet
 - **Sem lançamentos recorrentes** (aluguel todo dia 10). É o próximo recurso natural. Vai ser um recurso próprio (frequência), não uma forma de pagamento.
 - **Boleto e cheque pré-datado não têm "a pagar":** com data futura, entram como "programado" e contam como pagos quando a data chega, como qualquer lançamento futuro. Uma lista de contas a pagar (pago / em aberto) é um recurso à parte.
 - **Forma de pagamento só no formulário,** não no lançamento rápido: o `@` é dos cartões e aceita só o começo do nome (`@b` seria Bradesco ou boleto?).
-- **Filtros no Painel** (por cartão, categoria e forma) ainda não existem; a Fita já filtra por texto, inclusive forma e observação.
+- **Filtros só de despesas.** Receitas não entram (são poucas e fáceis de achar no Painel). O filtro não vai para o endereço da página, então não dá para mandar um link já filtrado.
 - **Cartão:** juros do rotativo não são calculados. Pagamento parcial deixa o restante na fatura como "vencida", sem juros. Compra internacional (IOF/câmbio) é lançada pelo valor em reais.
 - **Busca entre meses:** a API aceita `?q=` em `/api/transactions`, mas a interface filtra só o mês aberto.
 - **Uma moeda (BRL)** e um usuário por conta (sem contas compartilhadas).

@@ -146,4 +146,50 @@ export interface Overview {
   heatmap: { start: string; end: string; maxCents: number; days: Record<string, number> };
   weekdays: { weekday: number; totalCents: number; avgCents: number }[];
   top: { id: string; description: string; amountCents: number; date: string; categoryId: string }[];
+  /** "Com o que você pagou": despesas do mês até hoje por cartão e por forma. */
+  paidWith: PaidWithRow[];
+  /** Presente quando o Painel pede filtros (v4.2); saldo e faturas acima continuam sem filtro. */
+  filtered: FilteredOverview | null;
+}
+
+/** "Pago com": cards | account | card:<id> | method:<FORMA> | method:none */
+export type PaidWith = 'cards' | 'account' | `card:${string}` | `method:${PaymentMethod}` | 'method:none';
+
+export interface PaidWithRow {
+  key: string;
+  label: string;
+  color: string;
+  totalCents: number;
+  share: number;
+}
+
+export interface FilterGroup {
+  /** id da categoria, ou "all" quando o filtro é só "pago com". */
+  key: string;
+  name: string;
+  color: string;
+  totalCents: number;
+  scheduledCents: number;
+  count: number;
+  /** null = sem dado para comparar (ex.: forma registrada só desde a v4.1). */
+  previousToDateCents: number | null;
+  previousCents: number | null;
+  projection: { cents: number; lowConfidence: boolean } | null;
+  budgetCents: number | null;
+  pace: { current: (number | null)[]; previous: (number | null)[]; projected: (number | null)[] };
+}
+
+export interface FilteredOverview {
+  filter: { categoryIds: string[]; paidWith: PaidWith | null; paidWithLabel: string | null };
+  dataFrom: string | null;
+  compareDay: number;
+  groups: FilterGroup[];
+  months: { month: string; values: Record<string, number | null> }[];
+  weekdays: { weekday: number; values: Record<string, number> }[];
+  heatmap: Overview['heatmap'] | null;
+  breakdown: {
+    by: 'paidWith' | 'category';
+    rows: { key: string; label: string; color: string; values: Record<string, number> }[];
+  };
+  top: { id: string; description: string; amountCents: number; date: string; categoryId: string; paidWith: string }[];
 }

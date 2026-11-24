@@ -1,15 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FilterBar } from '@/components/filters/FilterBar';
 import { FitaAside, MobileSummary } from '@/components/fita/FitaAside';
 import { QuickEntry } from '@/components/fita/QuickEntry';
 import { Tape } from '@/components/fita/Tape';
 import { TransactionSheet, type SheetTarget } from '@/components/fita/TransactionSheet';
+import { useFilter } from '@/components/shell/FilterContext';
 import { useMonth } from '@/components/shell/MonthContext';
 import { useCards, useCategories, useMonthTransactions } from '@/hooks/use-data';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useLedger } from '@/hooks/use-ledger';
 import { monthLabel } from '@/lib/dates';
+import { fitaGroups, matchesFilter } from '@/lib/filters';
 import { formatPlain } from '@/lib/money';
 import type { Draft } from '@/lib/transaction-form';
 import type { Transaction } from '@/lib/types';
@@ -21,7 +24,8 @@ export default function FitaPage() {
   const { cards, byId: cardsById } = useCards();
   const { remove } = useLedger();
 
-  const [filter, setFilter] = useState('');
+  const [text, setText] = useState('');
+  const { filter, active } = useFilter();
   const [sheet, setSheet] = useState<SheetTarget>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   // Sobe quando um lançamento criado pelo formulário salva (limpa o texto levado do campo rápido).
@@ -52,7 +56,10 @@ export default function FitaPage() {
     },
   });
 
-  const list = transactions ?? [];
+  const list = useMemo(() => transactions ?? [], [transactions]);
+  // Filtro de despesas (o mesmo do Painel): receitas e pagamentos de fatura saem da fita.
+  const visible = useMemo(() => (active ? list.filter((t) => matchesFilter(t, filter)) : list), [active, list, filter]);
+  const groups = active ? fitaGroups(list, filter, today, byId, cards) : [];
   const stale = transactions !== undefined && list.length > 0 && list[0]!.date.slice(0, 7) !== month;
   // Totais "até hoje"; o que tem data futura (parcelas) aparece à parte como programado.
   const sum = (kind: 'INCOME' | 'EXPENSE', future: boolean) =>
@@ -67,20 +74,34 @@ export default function FitaPage() {
       <div className="min-w-0 space-y-6">
         <QuickEntry onCreated={setHighlightId} onOpenForm={openForm} clearSignal={formSaved} />
         <MobileSummary />
+        <FilterBar context="fita" />
 
         <section className="card p-3 md:p-5" aria-labelledby="tape-title">
           <div className="mb-4 flex flex-wrap items-center gap-3 px-2 md:px-3">
             <h2 id="tape-title" className="text-base font-semibold capitalize">
               {monthLabel(month)}
             </h2>
-            <span className="font-mono text-[12px] text-ink-3">
-              <span className="text-in">+ {formatPlain(income)}</span> · − {formatPlain(expense)}
-              {scheduled > 0 ? <span> · {formatPlain(scheduled)} programado</span> : null}
-            </span>
+            {active ? (
+              // Lado a lado: um total por categoria do filtro, nunca a soma delas.
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[12px] text-ink-3" aria-label="Totais do filtro">
+                {groups.map((g) => (
+                  <li key={g.key} className="inline-flex items-center gap-1.5">
+                    {g.key !== 'all' ? <span className="h-2 w-2 rounded-full" style={{ background: g.color }} aria-hidden="true" /> : null}
+                    <span className="font-sans text-ink-2">{g.name}</span> − {formatPlain(g.totalCents)}
+                    {g.scheduledCents > 0 ? <span> · {formatPlain(g.scheduledCents)} programado</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className="font-mono text-[12px] text-ink-3">
+                <span className="text-in">+ {formatPlain(income)}</span> · − {formatPlain(expense)}
+                {scheduled > 0 ? <span> · {formatPlain(scheduled)} programado</span> : null}
+              </span>
+            )}
             <input
               type="search"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
               placeholder="Filtrar a fita…"
               aria-label="Filtrar lançamentos por descrição, categoria, cartão, forma de pagamento ou observação"
               className="ml-auto h-9 w-full rounded-lg border border-rule bg-paper/50 px-3 text-sm outline-none focus:border-accent sm:w-56"
@@ -100,12 +121,13 @@ export default function FitaPage() {
           ) : (
             <div className={`transition-opacity ${stale ? 'opacity-50' : ''}`}>
               <Tape
-                transactions={list}
-                payments={payments}
+                transactions={visible}
+                payments={active ? [] : payments}
                 byId={byId}
                 cardsById={cardsById}
                 today={today}
-                filter={filter}
+                filter={text}
+                emptyText={active ? 'Nenhuma despesa com esse filtro neste mês.' : undefined}
                 highlightId={highlightId}
                 onOpen={onOpen}
                 onDelete={onDelete}

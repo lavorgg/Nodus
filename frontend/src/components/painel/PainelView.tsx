@@ -1,15 +1,19 @@
 'use client';
 
+import { FilterBar } from '@/components/filters/FilterBar';
 import { MonthSeal } from '@/components/seal/MonthSeal';
 import { compareLabel, Delta } from '@/components/fita/FitaAside';
+import { useFilter } from '@/components/shell/FilterContext';
 import { useCategories, useOverview } from '@/hooks/use-data';
 import { monthLabel, relativeDay } from '@/lib/dates';
+import { filterQuery } from '@/lib/filters';
 import { buildInsights } from '@/lib/insights';
 import { formatBRL, formatPlain } from '@/lib/money';
 import type { Overview } from '@/lib/types';
 import { CalendarHeatmap } from './CalendarHeatmap';
 import { CategoryBars } from './CategoryBars';
 import { ChartCard } from './ChartCard';
+import { FilteredPainel } from './FilteredPainel';
 import { FlowChart } from './FlowChart';
 import { MonthsChart } from './MonthsChart';
 import { PaceChart } from './PaceChart';
@@ -156,20 +160,93 @@ function TopExpenses({ overview }: { overview: Overview }) {
   );
 }
 
+/**
+ * "Com o que você pagou": despesas do mês por cartão e por forma. Responde
+ * "com o que eu gastei?" sem precisar de filtro.
+ */
+function PaidWithBars({ overview }: { overview: Overview }) {
+  const rows = overview.paidWith;
+  const max = Math.max(1, ...rows.map((r) => r.totalCents));
+  return (
+    <ChartCard
+      title="Com o que você pagou"
+      subtitle="Saídas do mês por cartão e forma de pagamento"
+      table={{
+        columns: ['Pago com', 'Gasto até hoje', '% das saídas'],
+        numeric: [1, 2],
+        rows: rows.map((r) => [r.label, formatPlain(r.totalCents), `${Math.round(r.share * 100)}%`]),
+      }}
+    >
+      {rows.length === 0 ? (
+        <p className="py-10 text-center text-sm text-ink-3">Sem despesas neste mês.</p>
+      ) : (
+        <ul className="space-y-3.5">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <div className="mb-1.5 flex items-baseline gap-2 text-[13px]">
+                <span
+                  className={`h-2 shrink-0 translate-y-[-1px] ${r.key.startsWith('card:') ? 'w-3 rounded-[2px]' : 'w-2 rounded-full'}`}
+                  style={{ background: r.color }}
+                  aria-hidden="true"
+                />
+                <span className="truncate font-medium">{r.label}</span>
+                <span className="ml-auto shrink-0 font-mono text-ink">{formatPlain(r.totalCents)}</span>
+                <span className="w-9 shrink-0 text-right font-mono text-[11px] text-ink-3">{Math.round(r.share * 100)}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-rule-2">
+                <div className="h-full rounded-full bg-ink" style={{ width: `${(r.totalCents / max) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rows.some((r) => r.key === 'method:none') ? (
+        <p className="mt-4 text-[12px] text-ink-3">
+          "Forma não informada": lançamentos da conta sem forma (os anteriores à v4.1 e os do lançamento rápido).
+        </p>
+      ) : null}
+    </ChartCard>
+  );
+}
+
 export default function PainelView() {
-  const { overview, error, stale } = useOverview();
+  const { overview, error, stale } = useOverview({ filtered: true });
+  const { filter, active } = useFilter();
 
   if (error && !overview) {
     return (
-      <p role="alert" className="card p-10 text-center text-sm text-out">
-        {error.message ?? 'Não foi possível carregar o painel.'}
-      </p>
+      <div className="space-y-6">
+        <FilterBar context="painel" />
+        <p role="alert" className="card p-10 text-center text-sm text-out">
+          {error.message ?? 'Não foi possível carregar o painel.'}
+        </p>
+      </div>
     );
   }
   if (!overview) return <PainelSkeleton />;
 
+  // Trocou o filtro e a resposta nova ainda não chegou: mostra a anterior esmaecida.
+  const wanted = active ? filterQuery(filter) : '';
+  const got = overview.filtered ? filterQuery(overview.filtered.filter) : '';
+  const pending = stale || wanted !== got;
+
   return (
-    <div className={`space-y-6 transition-opacity ${stale ? 'opacity-55' : ''}`} aria-busy={stale}>
+    <div className="space-y-6">
+      <FilterBar context="painel" />
+      <div className={`space-y-6 transition-opacity ${pending ? 'opacity-55' : ''}`} aria-busy={pending}>
+        {overview.filtered ? (
+          <FilteredPainel overview={overview} filtered={overview.filtered} />
+        ) : (
+          <FullPainel overview={overview} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FullPainel({ overview }: { overview: Overview }) {
+  return (
+    <>
       <Hero overview={overview} />
       <Insights overview={overview} />
       <div className="grid gap-6 lg:grid-cols-12">
@@ -190,7 +267,14 @@ export default function PainelView() {
           <WeekdayChart overview={overview} />
         </div>
       </div>
-      <TopExpenses overview={overview} />
-    </div>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <TopExpenses overview={overview} />
+        </div>
+        <div className="lg:col-span-5">
+          <PaidWithBars overview={overview} />
+        </div>
+      </div>
+    </>
   );
 }
