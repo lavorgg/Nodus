@@ -3,7 +3,7 @@
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT } from '@/lib/dates';
 import { formatBRL, formatCompact, formatPlain } from '@/lib/money';
-import { INK, INK_3, RULE } from '@/lib/palette';
+import { INK, INK_3, MUTED_MARK, RULE } from '@/lib/palette';
 import type { Overview } from '@/lib/types';
 import { ChartCard, TooltipBox } from './ChartCard';
 
@@ -33,7 +33,7 @@ export function WeekdayChart({ overview }: { overview: Overview }) {
           <BarChart data={data} margin={{ top: 22, right: 4, bottom: 0, left: 4 }} barCategoryGap="30%">
             <XAxis dataKey="label" tick={{ fill: INK_3, fontSize: 11 }} tickLine={false} axisLine={{ stroke: RULE }} />
             <Tooltip
-              cursor={{ fill: '#142028', fillOpacity: 0.04 }}
+              cursor={{ fill: INK, fillOpacity: 0.04 }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const d = payload[0]?.payload as (typeof data)[number];
@@ -42,7 +42,7 @@ export function WeekdayChart({ overview }: { overview: Overview }) {
             />
             <Bar dataKey="avgCents" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
               {data.map((d) => (
-                <Cell key={d.weekday} fill={d.avgCents === max ? INK : '#B9C3BD'} />
+                <Cell key={d.weekday} fill={d.avgCents === max ? INK : MUTED_MARK} />
               ))}
               <LabelList
                 dataKey="avgCents"

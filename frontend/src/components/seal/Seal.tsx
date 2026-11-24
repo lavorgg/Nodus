@@ -2,6 +2,7 @@
 
 import { useId, useMemo } from 'react';
 import { sealGeometry, type SealParams } from '@/lib/seal';
+import { IN, INK, INK_2, OUT, SHEET } from '@/lib/palette';
 
 interface SealProps {
   params: SealParams;
@@ -21,7 +22,7 @@ interface SealProps {
   title?: string;
 }
 
-const TONE = { in: '#1D6B4F', out: '#B4372B' } as const;
+const TONE = { in: IN, out: OUT } as const;
 
 export function Seal({
   params,
@@ -77,11 +78,11 @@ export function Seal({
         <path id={`ring-${id}`} d={`M ${c} ${c - r} a ${r} ${r} 0 1 1 -0.01 0`} />
       </defs>
 
-      <circle cx={c} cy={c} r={r + size * 0.022} fill="none" stroke="#142028" strokeOpacity={0.55} strokeWidth={0.8} />
-      <circle cx={c} cy={c} r={r - size * 0.018} fill="none" stroke="#142028" strokeOpacity={0.35} strokeWidth={0.5} />
+      <circle cx={c} cy={c} r={r + size * 0.022} fill="none" stroke={INK} strokeOpacity={0.55} strokeWidth={0.8} />
+      <circle cx={c} cy={c} r={r - size * 0.018} fill="none" stroke={INK} strokeOpacity={0.35} strokeWidth={0.5} />
 
       <text
-        fill="#142028"
+        fill={INK}
         fillOpacity={0.62}
         fontFamily="var(--font-plex-mono), monospace"
         fontSize={size * 0.026}
@@ -91,17 +92,17 @@ export function Seal({
       </text>
 
       {geo.bands.map((band, b) =>
-        band.map((d, s) => strand(d, `b${b}-${s}`, b === 1 ? TONE[tone] : '#142028', b === 1 ? 0.78 : 0.42, b * 180 + s * 40)),
+        band.map((d, s) => strand(d, `b${b}-${s}`, b === 1 ? TONE[tone] : INK, b === 1 ? 0.78 : 0.42, b * 180 + s * 40)),
       )}
-      {geo.rosette.map((d, s) => strand(d, `r${s}`, '#142028', 0.5, 700 + s * 60))}
+      {geo.rosette.map((d, s) => strand(d, `r${s}`, INK, 0.5, 700 + s * 60))}
 
-      <circle cx={c} cy={c} r={size * 0.085} fill="#F7F8F4" />
-      <circle cx={c} cy={c} r={size * 0.085} fill="none" stroke="#142028" strokeOpacity={0.5} strokeWidth={0.6} />
+      <circle cx={c} cy={c} r={size * 0.085} fill={SHEET} />
+      <circle cx={c} cy={c} r={size * 0.085} fill="none" stroke={INK} strokeOpacity={0.5} strokeWidth={0.6} />
       <text
         x={c}
         y={centerSub ? c + size * 0.012 : c + size * 0.03}
         textAnchor="middle"
-        fill="#142028"
+        fill={INK}
         fontFamily="var(--font-shoulders), sans-serif"
         fontWeight={800}
         fontSize={size * 0.085}
@@ -114,7 +115,7 @@ export function Seal({
           x={c}
           y={c + size * 0.052}
           textAnchor="middle"
-          fill="#4A5A60"
+          fill={INK_2}
           fontFamily="var(--font-plex-mono), monospace"
           fontSize={size * 0.032}
           letterSpacing={size * 0.004}

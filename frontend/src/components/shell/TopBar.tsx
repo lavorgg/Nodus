@@ -7,6 +7,7 @@ import { useMe } from '@/hooks/use-data';
 import { api } from '@/lib/api';
 import { monthLabel } from '@/lib/dates';
 import { useMonth } from './MonthContext';
+import { ThemeChoiceGroup, ThemeToggle } from './ThemeToggle';
 
 const NAV = [
   { href: '/fita', label: 'Fita', key: '1' },
@@ -154,6 +155,9 @@ function UserMenu({ onHelp }: { onHelp: () => void }) {
               </button>
             </li>
             <li className="mt-1 border-t border-rule pt-1">
+              <ThemeChoiceGroup />
+            </li>
+            <li className="mt-1 border-t border-rule pt-1">
               <Link href="/privacidade" className={`${item} text-ink-2`} onClick={() => setOpen(false)}>
                 Política de Privacidade
               </Link>
@@ -208,6 +212,8 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
           <div className="hidden sm:block">
             <MonthSwitcher />
           </div>
+          {/* No celular não cabe na barra: o tema fica no menu da conta. */}
+          <ThemeToggle className="hidden sm:grid" />
           <button
             type="button"
             onClick={onHelp}

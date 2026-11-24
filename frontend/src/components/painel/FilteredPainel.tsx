@@ -7,12 +7,11 @@ import { useCategories } from '@/hooks/use-data';
 import { formatDateBR, monthLabel, monthShort, relativeDay, WEEKDAYS_LONG, WEEKDAYS_SHORT } from '@/lib/dates';
 import { chartColors } from '@/lib/filters';
 import { formatBRL, formatCompact, formatPlain } from '@/lib/money';
-import { INK, INK_3, RULE } from '@/lib/palette';
+import { INK, INK_3, paint, paintAll, PREV, RULE, SHEET } from '@/lib/palette';
 import type { FilteredOverview, Overview } from '@/lib/types';
 import { CalendarHeatmap } from './CalendarHeatmap';
 import { ChartCard, LegendKey, TooltipBox } from './ChartCard';
 
-const PREV = '#9AA6A1';
 const axisTick = { fill: INK_3, fontSize: 11 };
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -50,7 +49,7 @@ function GroupsSummary({ overview, filtered, colors }: Props) {
           return (
             <li key={g.key} className="bg-sheet p-5 md:p-6">
               <p className="flex items-center gap-2 text-[13px] font-semibold">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: colors[g.key] }} aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: paint(colors[g.key]) }} aria-hidden="true" />
                 {g.name}
               </p>
               <p className="mt-2 font-mono text-[2rem] leading-none font-semibold tracking-tight">{formatPlain(g.totalCents)}</p>
@@ -192,7 +191,7 @@ function GroupsPace({ overview, filtered, colors }: Props) {
                 dot={false}
                 connectNulls={false}
                 isAnimationActive={false}
-                activeDot={{ r: 4, fill: colors[g.key], stroke: '#F7F8F4', strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: colors[g.key], stroke: SHEET, strokeWidth: 2 }}
               />
             ))}
           </ComposedChart>
@@ -238,7 +237,7 @@ function Breakdown({ filtered, colors }: Omit<Props, 'overview'>) {
                 {groups.length === 1 ? (
                   <span
                     className={`h-2 shrink-0 ${r.key.startsWith('card:') ? 'w-3 rounded-[2px]' : 'w-2 rounded-full'}`}
-                    style={{ background: r.color }}
+                    style={{ background: paint(r.color) }}
                     aria-hidden="true"
                   />
                 ) : null}
@@ -324,7 +323,7 @@ function GroupedMonths({ filtered, colors }: Omit<Props, 'overview'>) {
             <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: RULE }} />
             <YAxis tick={axisTick} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => formatCompact(v)} />
             <Tooltip
-              cursor={{ fill: '#142028', fillOpacity: 0.04 }}
+              cursor={{ fill: INK, fillOpacity: 0.04 }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const d = payload[0]?.payload as Record<string, string | number | null>;
@@ -393,7 +392,7 @@ function GroupedWeekdays({ filtered, colors }: Omit<Props, 'overview'>) {
           <BarChart data={data} margin={{ top: 12, right: 4, bottom: 0, left: 4 }} barGap={1} barCategoryGap="24%">
             <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: RULE }} />
             <Tooltip
-              cursor={{ fill: '#142028', fillOpacity: 0.04 }}
+              cursor={{ fill: INK, fillOpacity: 0.04 }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const d = payload[0]?.payload as Record<string, number> & { weekday: number };
@@ -439,7 +438,7 @@ function FilteredTop({ overview, filtered }: Omit<Props, 'colors'>) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{t.description}</span>
                   <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: cat?.color }} aria-hidden="true" />
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: paint(cat?.color) }} aria-hidden="true" />
                     {cat?.name} · {t.paidWith} · {relativeDay(t.date, overview.today)}
                   </span>
                 </span>
@@ -455,7 +454,8 @@ function FilteredTop({ overview, filtered }: Omit<Props, 'colors'>) {
 
 /** Painel com filtro: só despesas, categorias lado a lado, saldo sem filtro. */
 export function FilteredPainel({ overview, filtered }: { overview: Overview; filtered: FilteredOverview }) {
-  const colors = chartColors(filtered.groups.map((g) => ({ key: g.key, color: g.key === 'all' ? INK : g.color })));
+  // Cores de dado: deduplicadas em hex, pintadas para o tema (paint).
+  const colors = paintAll(chartColors(filtered.groups.map((g) => ({ key: g.key, color: g.color }))));
   const showBreakdown = filtered.breakdown.rows.length > 1;
   return (
     <div className="space-y-6">

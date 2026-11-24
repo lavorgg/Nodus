@@ -2,11 +2,10 @@
 
 import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatBRL, formatCompact, formatPlain, formatShortBRL } from '@/lib/money';
-import { INK, INK_3, RULE } from '@/lib/palette';
+import { INK, INK_3, PREV, RULE, SHEET } from '@/lib/palette';
 import type { Overview } from '@/lib/types';
 import { ChartCard, LegendKey, TooltipBox } from './ChartCard';
 
-const PREV = '#9AA6A1';
 
 const axisTick = { fill: INK_3, fontSize: 11 };
 
@@ -105,7 +104,7 @@ export function PaceChart({ overview }: { overview: Overview }) {
               dot={(props: { cx?: number; cy?: number; index?: number }) =>
                 last && props.index === last.day - 1 && props.cx !== undefined && props.cy !== undefined ? (
                   <g key="end">
-                    <circle cx={props.cx} cy={props.cy} r={4.5} fill={INK} stroke="#F7F8F4" strokeWidth={2} />
+                    <circle cx={props.cx} cy={props.cy} r={4.5} fill={INK} stroke={SHEET} strokeWidth={2} />
                     <text x={props.cx + 9} y={props.cy + 4} fontSize={12} fill={INK} fontFamily="var(--font-plex-mono)">
                       {formatShortBRL(last.currentCents ?? 0)}
                     </text>
@@ -114,7 +113,7 @@ export function PaceChart({ overview }: { overview: Overview }) {
                   <g key={`d${props.index}`} />
                 )
               }
-              activeDot={{ r: 4, fill: INK, stroke: '#F7F8F4', strokeWidth: 2 }}
+              activeDot={{ r: 4, fill: INK, stroke: SHEET, strokeWidth: 2 }}
             />
           </ComposedChart>
         </ResponsiveContainer>

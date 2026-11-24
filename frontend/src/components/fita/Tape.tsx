@@ -7,6 +7,7 @@ import { formatPlain, formatSigned } from '@/lib/money';
 import { normalize } from '@/lib/text';
 import { methodLabel } from '@/lib/transaction-form';
 import type { Card, CardPayment, Category, Transaction } from '@/lib/types';
+import { paint } from '@/lib/palette';
 
 interface TapeProps {
   transactions: Transaction[];
@@ -34,7 +35,7 @@ export function CardChip({ card }: { card: Card | undefined }) {
   if (!card) return null;
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-rule bg-paper/60 px-1.5 py-px text-[11px] font-medium text-ink-2">
-      <span className="h-1.5 w-2.5 rounded-[2px]" style={{ background: card.color }} />
+      <span className="h-1.5 w-2.5 rounded-[2px]" style={{ background: paint(card.color) }} />
       {card.name}
     </span>
   );
@@ -77,7 +78,7 @@ const Row = memo(function Row({
         } ${tx.pending ? 'opacity-55' : ''}`}
       >
         <span className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-ink-2">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: category?.color ?? '#6D6A62' }} />
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: paint(category?.color) }} />
           <span className="hidden truncate md:inline">{category?.name ?? '—'}</span>
         </span>
         {/* Celular: descrição na 1ª linha, categoria e cartão na 2ª. Desktop: tudo numa linha com pontilhado. */}

@@ -4,7 +4,7 @@ import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Too
 import { useMonth } from '@/components/shell/MonthContext';
 import { monthLabel, monthShort } from '@/lib/dates';
 import { formatBRL, formatCompact, formatPlain } from '@/lib/money';
-import { IN, INK, INK_3, OUT, RULE } from '@/lib/palette';
+import { IN, INK, INK_3, OUT, RULE, SHEET } from '@/lib/palette';
 import type { Overview } from '@/lib/types';
 import { ChartCard, LegendKey, TooltipBox } from './ChartCard';
 
@@ -51,7 +51,7 @@ export function MonthsChart({ overview }: { overview: Overview }) {
             <XAxis dataKey="label" tick={{ fill: INK_3, fontSize: 11 }} tickLine={false} axisLine={{ stroke: RULE }} />
             <YAxis tick={{ fill: INK_3, fontSize: 11 }} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => formatCompact(v)} />
             <Tooltip
-              cursor={{ fill: '#142028', fillOpacity: 0.04 }}
+              cursor={{ fill: INK, fillOpacity: 0.04 }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const d = payload[0]?.payload as Overview['months'][number];
@@ -81,7 +81,7 @@ export function MonthsChart({ overview }: { overview: Overview }) {
               dataKey="netCents"
               stroke={INK}
               strokeWidth={2}
-              dot={{ r: 3, fill: INK, stroke: '#F7F8F4', strokeWidth: 2 }}
+              dot={{ r: 3, fill: INK, stroke: SHEET, strokeWidth: 2 }}
               activeDot={{ r: 4.5 }}
               isAnimationActive={false}
             />

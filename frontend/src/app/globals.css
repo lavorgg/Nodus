@@ -20,6 +20,10 @@
   --color-out-soft: #f5e1dc;
   --color-accent: #234f7a;
   --color-accent-soft: #dde6ef;
+  /* Texto sobre fundo de saída (botão "excluir", toast de erro). */
+  --color-on-out: #ffffff;
+  /* Véu atrás de diálogos: escuro nos dois temas (não é "tinta"). */
+  --color-scrim: rgb(20 32 40 / 0.38);
 
   --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
@@ -47,6 +51,134 @@
   }
 }
 
+/*
+ * Calendário (escala sequencial de UMA matiz, a da saída). Índice 0 = dia sem
+ * gasto. Validada: luminosidade monotônica, degraus de contraste 1,45–1,77:1.
+ */
+@layer base {
+  /* Dentro da camada, como os blocos escuros: estilo fora de camada sempre venceria o escuro. */
+  :root {
+    color-scheme: light;
+    --heat-0: #e2e7e0;
+    --heat-1: #e59c8b;
+    --heat-2: #d4755f;
+    --heat-3: #bc5340;
+    --heat-4: #963526;
+    --heat-5: #661e14;
+    --grain-a: rgb(20 32 40 / 0.018);
+    --grain-b: rgb(20 32 40 / 0.014);
+    /* Séries recessivas dos gráficos (usadas no JS, fora do @theme): mês passado e barras sem destaque. */
+    --color-prev: #9aa6a1;
+    --color-muted-mark: #b9c3bd;
+  }
+}
+
+/*
+ * TEMA ESCURO (v4.3) — escolhido, não invertido: cada cor é um passo próprio
+ * para o fundo escuro, validado (contraste WCAG e paleta de categorias pelo
+ * validador de daltonismo; ver lib/theme-tokens.test.ts).
+ *
+ * Os DOIS blocos abaixo têm de ser idênticos (um teste confere):
+ *  - [data-theme='dark']: a pessoa escolheu escuro (cookie nodus_tema, lido
+ *    pelo servidor: a página já chega no tema certo, sem piscar);
+ *  - prefers-color-scheme: sem escolha, segue o sistema; [data-theme='light']
+ *    é a escolha de claro mesmo com o sistema escuro.
+ *
+ * --c-<hex>: versão escura de cada cor que vem dos DADOS (categorias, cartões,
+ * nós do fluxo). O app pinta com var(--c-<hex>, <hex>) — no claro a variável
+ * não existe e vale o próprio hex. Mesma ordem e matiz da paleta clara, passo
+ * OKLCH L 0,66: passa nas 5 checagens do validador no fundo escuro.
+ */
+@layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-paper: #0e1416;
+    --color-sheet: #161d20;
+    --color-ink: #e4eae6;
+    --color-ink-2: #b3beb9;
+    --color-ink-3: #98a49f;
+    --color-rule: #2d383c;
+    --color-rule-2: #222b2e;
+    --color-in: #5cc199;
+    --color-in-soft: #173328;
+    --color-out: #f48f81;
+    --color-out-soft: #3d211d;
+    --color-accent: #8fb8e6;
+    --color-accent-soft: #1d2c3b;
+    --color-on-out: #1b0d0a;
+    --color-scrim: rgb(0 0 0 / 0.62);
+    --color-prev: #6f7c77;
+    --color-muted-mark: #4b585c;
+    --shadow-card: 0 1px 0 rgb(0 0 0 / 0.35), 0 8px 24px -16px rgb(0 0 0 / 0.7);
+    --heat-0: #253034;
+    --heat-1: #7a2e26;
+    --heat-2: #a23c30;
+    --heat-3: #c9503f;
+    --heat-4: #ec7461;
+    --heat-5: #ffa897;
+    --grain-a: rgb(228 234 230 / 0.022);
+    --grain-b: rgb(228 234 230 / 0.016);
+    --c-2b67b8: #5693e8;
+    --c-b8700a: #c87f26;
+    --c-00899f: #1fa3bb;
+    --c-c43b55: #e85c72;
+    --c-6d50c2: #957bf1;
+    --c-4c8a1c: #67a63d;
+    --c-a9479c: #cb67bd;
+    --c-a0520f: #cd7b41;
+    --c-6d6a62: #9b998f;
+    --c-142028: #e4eae6;
+    --c-4a5a60: #b3beb9;
+    --c-1d6b4f: #5cc199;
+    --c-b4372b: #f48f81;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --color-paper: #0e1416;
+      --color-sheet: #161d20;
+      --color-ink: #e4eae6;
+      --color-ink-2: #b3beb9;
+      --color-ink-3: #98a49f;
+      --color-rule: #2d383c;
+      --color-rule-2: #222b2e;
+      --color-in: #5cc199;
+      --color-in-soft: #173328;
+      --color-out: #f48f81;
+      --color-out-soft: #3d211d;
+      --color-accent: #8fb8e6;
+      --color-accent-soft: #1d2c3b;
+      --color-on-out: #1b0d0a;
+      --color-scrim: rgb(0 0 0 / 0.62);
+      --color-prev: #6f7c77;
+      --color-muted-mark: #4b585c;
+      --shadow-card: 0 1px 0 rgb(0 0 0 / 0.35), 0 8px 24px -16px rgb(0 0 0 / 0.7);
+        --heat-0: #253034;
+      --heat-1: #7a2e26;
+      --heat-2: #a23c30;
+      --heat-3: #c9503f;
+      --heat-4: #ec7461;
+      --heat-5: #ffa897;
+      --grain-a: rgb(228 234 230 / 0.022);
+      --grain-b: rgb(228 234 230 / 0.016);
+      --c-2b67b8: #5693e8;
+      --c-b8700a: #c87f26;
+      --c-00899f: #1fa3bb;
+      --c-c43b55: #e85c72;
+      --c-6d50c2: #957bf1;
+      --c-4c8a1c: #67a63d;
+      --c-a9479c: #cb67bd;
+      --c-a0520f: #cd7b41;
+      --c-6d6a62: #9b998f;
+      --c-142028: #e4eae6;
+      --c-4a5a60: #b3beb9;
+      --c-1d6b4f: #5cc199;
+      --c-b4372b: #f48f81;
+    }
+  }
+}
+
 @layer base {
   html {
     background: var(--color-paper);
@@ -60,8 +192,8 @@
     font-family: var(--font-sans);
     /* Trama de papel de segurança: duas grades finíssimas em ângulo. */
     background-image:
-      repeating-linear-gradient(115deg, rgb(20 32 40 / 0.018) 0 1px, transparent 1px 7px),
-      repeating-linear-gradient(65deg, rgb(20 32 40 / 0.014) 0 1px, transparent 1px 9px);
+      repeating-linear-gradient(115deg, var(--grain-a) 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(65deg, var(--grain-b) 0 1px, transparent 1px 9px);
   }
 
   ::selection {

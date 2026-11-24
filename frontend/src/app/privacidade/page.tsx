@@ -106,8 +106,9 @@ export default function PrivacidadePage() {
       <h2 id="cookies">5. Cookies e armazenamento no navegador</h2>
       <p>
         O Nodus <strong>não usa</strong> cookies de publicidade, de análise (analytics) ou de terceiros, nem scripts de
-        rastreamento. Usamos apenas o estritamente necessário para o site funcionar — por isso não pedimos consentimento
-        para eles (são indispensáveis ao serviço que você solicitou):
+        rastreamento. Usamos apenas o estritamente necessário para o site funcionar e para guardar escolhas que você mesmo
+        faz (como o tema) — por isso não pedimos consentimento para eles (são indispensáveis ao serviço que você
+        solicitou):
       </p>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Cookies e armazenamento no navegador">
         <table>
@@ -130,11 +131,27 @@ export default function PrivacidadePage() {
             </tr>
             <tr>
               <td>
+                <code>nodus_tema</code>
+              </td>
+              <td>Cookie de preferência, só existe se você escolher um tema</td>
+              <td>Lembra o tema que você escolheu (claro ou escuro), para a página já abrir nele. Não identifica você.</td>
+              <td>1 ano, ou até você voltar para &quot;Sistema&quot;</td>
+            </tr>
+            <tr>
+              <td>
                 <code>nodus:month</code>
               </td>
               <td>sessionStorage</td>
               <td>Lembra o mês aberto enquanto a aba estiver aberta</td>
               <td>Até fechar a aba</td>
+            </tr>
+            <tr>
+              <td>
+                <code>nodus:filtro</code>
+              </td>
+              <td>sessionStorage</td>
+              <td>Lembra o filtro de despesas (categorias e meio de pagamento) enquanto a aba estiver aberta</td>
+              <td>Até fechar a aba ou limpar o filtro</td>
             </tr>
             <tr>
               <td>

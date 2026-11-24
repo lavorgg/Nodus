@@ -19,6 +19,7 @@ import { MonthsChart } from './MonthsChart';
 import { PaceChart } from './PaceChart';
 import { PainelSkeleton } from './PainelSkeleton';
 import { WeekdayChart } from './WeekdayChart';
+import { paint } from '@/lib/palette';
 
 function Tile({ label, value, sub, tone }: { label: string; value: string; sub?: React.ReactNode; tone?: 'in' | 'out' }) {
   return (
@@ -146,7 +147,7 @@ function TopExpenses({ overview }: { overview: Overview }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{t.description}</span>
                   <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: cat?.color }} />
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: paint(cat?.color) }} />
                     {cat?.name} · {relativeDay(t.date, overview.today)}
                   </span>
                 </span>
@@ -186,7 +187,7 @@ function PaidWithBars({ overview }: { overview: Overview }) {
               <div className="mb-1.5 flex items-baseline gap-2 text-[13px]">
                 <span
                   className={`h-2 shrink-0 translate-y-[-1px] ${r.key.startsWith('card:') ? 'w-3 rounded-[2px]' : 'w-2 rounded-full'}`}
-                  style={{ background: r.color }}
+                  style={{ background: paint(r.color) }}
                   aria-hidden="true"
                 />
                 <span className="truncate font-medium">{r.label}</span>

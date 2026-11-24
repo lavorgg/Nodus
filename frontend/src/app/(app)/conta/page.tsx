@@ -194,7 +194,7 @@ function DeleteAccount({ account }: { account: Account }) {
         </p>
       ) : null}
       <div>
-        <button type="submit" disabled={busy || !confirm || !password} className="h-11 rounded-xl bg-out px-5 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={busy || !confirm || !password} className="h-11 rounded-xl bg-out px-5 text-sm font-semibold text-on-out disabled:opacity-50">
           {busy ? 'Excluindo…' : 'Excluir minha conta'}
         </button>
       </div>

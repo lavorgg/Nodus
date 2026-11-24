@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Política de privacidade | Feita | `/privacidade` (`frontend/src/app/privacidade`) | axe sem violações; revisão do texto contra LGPD arts. 7, 9, 18, 33, 48 |
 | Termos de serviço | Feitos | `/termos` | axe sem violações |
-| Aviso de cookies | Informativo (não é pedido de consentimento: só há cookie essencial) | `CookieNotice.tsx` + tabela em `/privacidade#cookies` | navegador: aparece na 1ª visita, some após "Entendi" |
+| Aviso de cookies | Informativo (não é pedido de consentimento: só há o cookie essencial de sessão e, desde a v4.3, o cookie de preferência `nodus_tema`, criado só quando a pessoa escolhe um tema) | `CookieNotice.tsx` + tabela em `/privacidade#cookies` | navegador: aparece na 1ª visita, some após "Entendi" |
 | Formulários LGPD | Aceite no cadastro (versão + data gravadas) e **Minha conta**: corrigir nome, baixar dados (JSON), sair de todos os aparelhos, excluir conta | `/conta`, `/api/account/*` | testes de integração + navegador |
 | Scripts de tracking | **Nenhum.** Sem analytics, pixel, fonte ou script de terceiros. A CSP impede que algum seja adicionado por engano | `src/proxy.ts` (CSP) | varredura do código; CSP `script-src` com nonce + `strict-dynamic` |
 | Acessibilidade | WCAG 2.1/2.2 AA: 0 violações no axe-core em 24 combinações de tela, estado e tamanho; teclado validado | vários componentes | `axe-core` 4.14 + Playwright; 10 checagens de teclado |

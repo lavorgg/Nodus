@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ResponsiveContainer, Sankey, Tooltip, type SankeyLinkProps, type SankeyNodeProps } from 'recharts';
 import { formatBRL, formatPlain } from '@/lib/money';
-import { INK, INK_2 } from '@/lib/palette';
+import { INK, INK_2, paint } from '@/lib/palette';
 import type { FlowNode, Overview } from '@/lib/types';
 import { ChartCard, TooltipBox } from './ChartCard';
 
@@ -52,7 +52,7 @@ export function FlowChart({ overview }: { overview: Overview }) {
     const ty = isHub ? y - 10 : y + h / 2;
     return (
       <g>
-        <rect x={x} y={y} width={width} height={Math.max(h, 2)} rx={2} fill={node.color} />
+        <rect x={x} y={y} width={width} height={Math.max(h, 2)} rx={2} fill={paint(node.color)} />
         <text x={tx} y={ty} textAnchor={anchor} dominantBaseline={isHub ? 'auto' : 'middle'} fontSize={12}>
           <tspan fill={INK} fontWeight={600}>
             {isHub ? 'Mês' : node.name}
@@ -71,7 +71,7 @@ export function FlowChart({ overview }: { overview: Overview }) {
     const { sourceX, targetX, sourceY, targetY, sourceControlX, targetControlX, linkWidth, index, payload } = props;
     const src = payload.source as unknown as NodeDatum;
     const tgt = payload.target as unknown as NodeDatum;
-    const color = src.role === 'hub' ? tgt.color : src.color;
+    const color = paint(src.role === 'hub' ? tgt.color : src.color);
     const active = hover === null || hover === index;
     return (
       <path
@@ -148,7 +148,7 @@ function MobileFlow({ flow }: { flow: NonNullable<Overview['flow']> }) {
               <span className="font-mono text-ink-2">{formatPlain(n.valueCents)}</span>
             </div>
             <div className="h-1.5 rounded-full bg-rule-2">
-              <div className="h-full rounded-full" style={{ width: `${(n.valueCents / total) * 100}%`, background: n.color }} />
+              <div className="h-full rounded-full" style={{ width: `${(n.valueCents / total) * 100}%`, background: paint(n.color) }} />
             </div>
           </li>
         ))}

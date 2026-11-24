@@ -16,6 +16,7 @@ import { fitaGroups, matchesFilter } from '@/lib/filters';
 import { formatPlain } from '@/lib/money';
 import type { Draft } from '@/lib/transaction-form';
 import type { Transaction } from '@/lib/types';
+import { paint } from '@/lib/palette';
 
 export default function FitaPage() {
   const { month, today } = useMonth();
@@ -86,7 +87,7 @@ export default function FitaPage() {
               <ul className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[12px] text-ink-3" aria-label="Totais do filtro">
                 {groups.map((g) => (
                   <li key={g.key} className="inline-flex items-center gap-1.5">
-                    {g.key !== 'all' ? <span className="h-2 w-2 rounded-full" style={{ background: g.color }} aria-hidden="true" /> : null}
+                    {g.key !== 'all' ? <span className="h-2 w-2 rounded-full" style={{ background: paint(g.color) }} aria-hidden="true" /> : null}
                     <span className="font-sans text-ink-2">{g.name}</span> − {formatPlain(g.totalCents)}
                     {g.scheduledCents > 0 ? <span> · {formatPlain(g.scheduledCents)} programado</span> : null}
                   </li>

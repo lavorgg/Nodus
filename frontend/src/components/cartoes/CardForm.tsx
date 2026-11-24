@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { formatPlain, parseAmount } from '@/lib/money';
-import { PALETTE } from '@/lib/palette';
+import { paint, PALETTE } from '@/lib/palette';
 import type { Card } from '@/lib/types';
 
 export interface CardFormValues {
@@ -102,7 +102,7 @@ export function CardForm({ initial, submitLabel, note, onSubmit }: Props) {
               aria-pressed={c === color}
               onClick={() => setColor(c)}
               className={`h-6 w-6 rounded-full ${c === color ? 'ring-2 ring-ink ring-offset-2 ring-offset-sheet' : ''}`}
-              style={{ background: c }}
+              style={{ background: paint(c) }}
             />
           ))}
         </fieldset>
