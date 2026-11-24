@@ -36,8 +36,9 @@ export default function PrivacidadePage() {
           irreversível (bcrypt).
         </li>
         <li>
-          <strong>Dados que você digita:</strong> lançamentos (valor, descrição, data, categoria), categorias e orçamentos,
-          cartões (apelido, cor, dias de fechamento e vencimento, limite) e pagamentos de fatura.
+          <strong>Dados que você digita:</strong> lançamentos (valor, descrição, data, categoria, forma de pagamento e
+          observação, quando você preenche), categorias e orçamentos, cartões (apelido, cor, dias de fechamento e
+          vencimento, limite) e pagamentos de fatura.
         </li>
         <li>
           <strong>Registro do aceite:</strong> data e versão dos Termos e desta Política que você aceitou.
@@ -51,7 +52,7 @@ export default function PrivacidadePage() {
       <p>
         <strong>Não</strong> pedimos nem guardamos número de cartão, CVV, CPF, senha de banco ou qualquer dado pessoal
         sensível (LGPD, art. 5º, II). O Nodus não se conecta ao seu banco: só existe o que você mesmo digita. Evite escrever
-        dados de outras pessoas nas descrições.
+        dados de outras pessoas ou dados sensíveis (como informações de saúde) nas descrições e observações.
       </p>
 
       <h2>3. Para que usamos e com qual base legal</h2>

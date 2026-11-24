@@ -44,6 +44,19 @@
 //      autenticação no banco, para valer entre instâncias (serverless).
 //    Datas desses dois modelos são epoch em milissegundos (BigInt), porque as
 //    escritas são feitas por SQL atômico (INSERT ... ON CONFLICT ... RETURNING).
+//
+// 8. Forma de pagamento e observação (v4.1):
+//    - Transaction.paymentMethod diz COMO saiu da conta (Pix, boleto, cheque…).
+//      É só descritiva: não muda saldo, fatura nem painel, porque tudo que não é
+//      cartão sai da conta do mesmo jeito. Com cartão é sempre null (o cartão
+//      já é a forma), para não haver duas fontes de verdade. null sem cartão =
+//      "não informada" (todos os lançamentos anteriores à v4.1).
+//      String validada pelo Zod, pelo mesmo motivo do `kind` (decisão 4).
+//    - Transaction.note é a observação livre ("como foi, com quem"). Fica fora
+//      de `description` de propósito: a descrição alimenta a memória do
+//      lançamento rápido ("uber" → Transporte), e um texto longo ali quebraria
+//      o reconhecimento. Numa compra parcelada, a observação é da COMPRA: igual
+//      em todas as parcelas (criar e editar gravam no grupo inteiro).
 
 generator client {
   provider     = "prisma-client"
@@ -109,6 +122,11 @@ model Transaction {
   installmentGroup String? // parcelas da mesma compra compartilham este id
   installmentIndex Int? // 1..N
   installmentCount Int? // N
+
+  // Forma de pagamento quando saiu da conta (null com cartão ou não informada)
+  paymentMethod String? // "PIX" | "DEBITO" | "DINHEIRO" | "BOLETO" | "CHEQUE" | "TRANSFERENCIA"
+  // Observação livre; numa compra parcelada, a mesma em todas as parcelas
+  note          String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -6,7 +6,8 @@ import { useToast } from '@/components/shell/Toaster';
 import { api, ApiError } from '@/lib/api';
 import { monthName } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
-import type { CardPayment, Kind, Transaction } from '@/lib/types';
+import type { TransactionPatch } from '@/lib/transaction-form';
+import type { CardPayment, Kind, PaymentMethod, Transaction } from '@/lib/types';
 import { keys, useRefreshLedger } from './use-data';
 
 type MonthList = { transactions: Transaction[]; payments: CardPayment[] };
@@ -19,9 +20,12 @@ export interface NewEntry {
   kind: Kind;
   cardId: string | null;
   installments: number | null;
+  /** Só pelo formulário; o lançamento rápido não manda (fica "não informada"). */
+  paymentMethod?: PaymentMethod | null;
+  note?: string | null;
 }
 
-export type TransactionChanges = Partial<Pick<Transaction, 'description' | 'amountCents' | 'date' | 'categoryId' | 'cardId'>>;
+export type TransactionChanges = TransactionPatch;
 
 const UNDO_MS = 5000;
 
@@ -95,6 +99,8 @@ export function useLedger() {
         installmentGroup: entry.installments ? tempId : null,
         installmentIndex: entry.installments ? 1 : null,
         installmentCount: entry.installments,
+        paymentMethod: entry.paymentMethod ?? null,
+        note: entry.note ?? null,
         createdAt: new Date().toISOString(),
         pending: true,
       };
@@ -110,6 +116,8 @@ export function useLedger() {
             categoryId: entry.categoryId,
             cardId: entry.cardId,
             ...(entry.installments ? { installments: entry.installments } : {}),
+            ...(entry.paymentMethod ? { paymentMethod: entry.paymentMethod } : {}),
+            ...(entry.note ? { note: entry.note } : {}),
           },
         });
         await patchMonth(month, (list) => sortTape(list.map((t) => (t.id === tempId ? result.transaction : t))));

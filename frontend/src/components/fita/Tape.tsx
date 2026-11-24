@@ -5,6 +5,7 @@ import { isPendingDelete } from '@/hooks/use-ledger';
 import { dayHeader, monthShort, relativeDay } from '@/lib/dates';
 import { formatPlain, formatSigned } from '@/lib/money';
 import { normalize } from '@/lib/text';
+import { methodLabel } from '@/lib/transaction-form';
 import type { Card, CardPayment, Category, Transaction } from '@/lib/types';
 
 interface TapeProps {
@@ -53,6 +54,7 @@ const Row = memo(function Row({
   onDelete: (tx: Transaction) => void;
 }) {
   const expense = tx.kind === 'EXPENSE';
+  const method = methodLabel(tx);
   return (
     <li>
       <button
@@ -89,6 +91,11 @@ const Row = memo(function Row({
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-ink-3 md:mt-0 md:contents">
             <span className="truncate md:hidden">{category?.name}</span>
             <CardChip card={card} />
+            {method ? (
+              <span className="inline-flex shrink-0 items-center rounded-[5px] border border-rule px-1.5 py-px text-[11px] font-medium text-ink-2">
+                {method}
+              </span>
+            ) : null}
           </span>
           <span className="leader hidden md:block" aria-hidden="true" />
         </span>
@@ -97,6 +104,14 @@ const Row = memo(function Row({
           {formatSigned(tx.amountCents, tx.kind)}
           <span className="sr-only">{expense ? ', despesa' : ', receita'}</span>
         </span>
+        {/* Observação: 2ª linha discreta, sob a descrição (o texto inteiro fica no editor). */}
+        {tx.note ? (
+          <span className="col-start-2 mt-0.5 flex min-w-0 items-baseline gap-1.5 text-[12.5px] text-ink-2">
+            <span aria-hidden="true" className="shrink-0 text-ink-3">↳</span>
+            <span className="sr-only">Observação: </span>
+            <span className="truncate">{tx.note}</span>
+          </span>
+        ) : null}
       </button>
     </li>
   );
@@ -132,7 +147,8 @@ export function Tape({ transactions, payments, byId, cardsById, today, filter, h
       if (!q) return true;
       const cat = byId.get(t.categoryId)?.name ?? '';
       const card = t.cardId ? (cardsById.get(t.cardId)?.name ?? '') : '';
-      return normalize(`${t.description} ${cat} ${card}`).includes(q);
+      // Filtra também pela forma (pix, boleto…) e pela observação.
+      return normalize(`${t.description} ${cat} ${card} ${methodLabel(t) ?? ''} ${t.note ?? ''}`).includes(q);
     });
     const visiblePayments = payments.filter((p) => {
       if (!q) return true;

@@ -7,7 +7,7 @@ import { useCards, useCategories, useMemoryIndex } from '@/hooks/use-data';
 import { useLedger } from '@/hooks/use-ledger';
 import { ApiError } from '@/lib/api';
 import { monthName, monthShort, relativeDay } from '@/lib/dates';
-import { formatBRL } from '@/lib/money';
+import { formatBRL, formatPlain } from '@/lib/money';
 import {
   MAX_INSTALLMENTS,
   parseEntry,
@@ -19,6 +19,7 @@ import {
 } from '@/lib/quick-entry';
 import { addMonthsToDate, splitInstallments, statementFor } from '@/lib/statements';
 import { normalize } from '@/lib/text';
+import type { Draft } from '@/lib/transaction-form';
 import type { Card, Category } from '@/lib/types';
 
 /** Token sob o cursor, para o autocompletar de #categoria e @cartão. */
@@ -33,7 +34,15 @@ const slug = (name: string) => normalize(name).replace(/\s+/g, '-');
 
 type Suggestion = { type: 'category'; item: Category } | { type: 'card'; item: Card };
 
-export function QuickEntry({ onCreated }: { onCreated: (id: string) => void }) {
+interface QuickEntryProps {
+  onCreated: (id: string) => void;
+  /** Abre o formulário completo; com texto digitado, ele chega preenchido. */
+  onOpenForm: (draft: Partial<Draft>) => void;
+  /** Muda quando o formulário aberto daqui salvou: o texto levado para lá sai do campo. */
+  clearSignal: number;
+}
+
+export function QuickEntry({ onCreated, onOpenForm, clearSignal }: QuickEntryProps) {
   const { today, month, setMonth } = useMonth();
   const { categories, isLoading: categoriesLoading } = useCategories();
   const { cards } = useCards();
@@ -50,6 +59,9 @@ export function QuickEntry({ onCreated }: { onCreated: (id: string) => void }) {
   // Enter apertado antes das categorias chegarem: guarda a intenção e envia
   // sozinho quando elas carregarem, em vez de acusar "sem categoria".
   const [queued, setQueued] = useState(false);
+  // Texto que foi levado para o formulário. Só é limpo do campo se o
+  // formulário salvar; cancelar o formulário mantém o que foi digitado.
+  const sentToForm = useRef<string | null>(null);
 
   // Foco automático só com mouse/trackpad: no celular, abrir o teclado
   // sozinho ao entrar na página é invasivo.
@@ -166,6 +178,35 @@ export function QuickEntry({ onCreated }: { onCreated: (id: string) => void }) {
   };
 
   useEffect(() => {
+    if (!clearSignal) return;
+    // Captura antes de zerar: o atualizador do setText roda depois.
+    const sent = sentToForm.current;
+    sentToForm.current = null;
+    if (sent !== null) setText((t) => (t === sent ? '' : t));
+  }, [clearSignal]);
+
+  /** Leva o que já foi entendido do texto para o formulário (nada é redigitado). */
+  const openForm = () => {
+    const draft: Partial<Draft> = {};
+    if (text.trim()) {
+      sentToForm.current = text;
+      draft.kind = resolution.kind;
+      draft.date = parsed.date;
+      if (parsed.amountCents) draft.amount = formatPlain(parsed.amountCents);
+      if (resolution.category) draft.categoryId = resolution.category.id;
+      if (card) {
+        draft.cardId = card.id;
+        if (parsed.installments && parsed.installments <= MAX_INSTALLMENTS) draft.installments = parsed.installments;
+      }
+      if (parsed.description) draft.description = parsed.description;
+    } else {
+      sentToForm.current = null;
+    }
+    setError(null);
+    onOpenForm(draft);
+  };
+
+  useEffect(() => {
     if (queued && categories.length > 0) {
       setQueued(false);
       void submit();
@@ -247,16 +288,30 @@ export function QuickEntry({ onCreated }: { onCreated: (id: string) => void }) {
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="done"
-            className="h-11 min-w-0 flex-1 bg-transparent font-mono text-[17px] text-ink outline-none placeholder:text-ink-3 md:text-lg"
+            className="h-11 min-w-0 flex-1 bg-transparent font-mono text-[16px] text-ink outline-none placeholder:text-ink-3 md:text-lg"
           />
 
           <button
             type="button"
             onClick={() => void submit()}
             disabled={!hasText || busy}
-            className="h-10 shrink-0 rounded-xl bg-ink px-4 text-sm font-semibold text-paper transition-opacity disabled:opacity-30"
+            className="h-10 shrink-0 rounded-xl bg-ink px-3 text-sm font-semibold text-paper transition-opacity disabled:opacity-30 md:px-4"
           >
             Anotar <span className="hidden opacity-60 md:inline">↵</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openForm}
+            aria-label="Novo lançamento"
+            title={hasText ? 'Continuar no formulário (descrição, forma de pagamento, observação)' : 'Novo lançamento pelo formulário  n'}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-rule text-sm font-semibold text-ink-2 transition-colors hover:border-ink-3 hover:text-ink md:flex md:w-auto md:gap-2 md:px-3.5"
+          >
+            <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" aria-hidden="true">
+              <rect x="3.5" y="2.5" width="13" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M6.5 7h7M6.5 10h7M6.5 13h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden md:inline">Novo lançamento</span>
           </button>
 
           {showSuggestions ? (

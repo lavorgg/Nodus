@@ -13,6 +13,8 @@ uber 23                      → despesa · R$ 23,00 · Transporte (aprendido do
 
 O Nodus entende valor, tipo, categoria e data, mostra uma prévia do que entendeu **antes** de salvar, e transforma o mês num painel com oito visualizações e leituras em linguagem natural.
 
+Prefere campos? O botão **Novo lançamento** (ou a tecla `n`) abre um formulário com tipo, valor, data, categoria, cartão e parcelas, **forma de pagamento** (Pix, débito, dinheiro, boleto, cheque, transferência) e **observação**. Os dois caminhos gravam o mesmo lançamento, e qualquer lançamento pode ganhar observação depois, abrindo-o na fita.
+
 ---
 
 ## Sumário
@@ -32,6 +34,14 @@ O Nodus entende valor, tipo, categoria e data, mostra uma prévia do que entende
 ---
 
 ## 0. Atualizando de uma versão anterior (sem perder dados)
+
+### Para a v4.1 (formulário, forma de pagamento e observação)
+
+Uma migração nova (`20261124120000_forma_pagamento_observacao`) que **só adiciona duas colunas vazias** em `transactions`. Nenhum lançamento existente muda: os antigos ficam com forma "não informada" e sem observação.
+
+- **Na Vercel:** o deploy de produção aplica a migração sozinho (`npx prisma migrate deploy` no build). No log, procure `Applying migration 20261124120000_forma_pagamento_observacao`.
+- **Na sua máquina:** `iniciar-nodus.cmd` aplica sozinho. Manual: com o `npm run db:local` ligado, `cd backend` → `npm install` → `npm run db:migrate`.
+- **Conferência (recomendada, uma vez):** `npm run db:check` no backend, com o `db:local` ligado. Deve terminar sem listar nenhuma alteração.
 
 ### Para a v4 (Postgres)
 
@@ -195,14 +205,14 @@ Abra **<http://localhost:3000>** e clique em **"Usar a conta de demonstração"*
 ### 2.4 Testes e verificações
 
 ```bash
-# backend: 89 testes (datas, faturas, painel, API ponta a ponta com Postgres real, segurança e LGPD)
+# backend: 98 testes (datas, faturas, painel, API ponta a ponta com Postgres real, segurança, LGPD, forma e observação)
 # (os testes sobem um Postgres próprio na porta 54329; não precisa do db:local ligado)
 cd backend
 npm test
 npm run typecheck
 npm run build
 
-# frontend: 68 testes (parser com @cartão e 10x, faturas, valores, leituras do mês, regras do proxy /api)
+# frontend: 87 testes (parser com @cartão e 10x, faturas, valores, leituras do mês, regras do proxy /api, formulário)
 cd ../frontend
 npm test
 npm run typecheck
@@ -292,6 +302,25 @@ Os dados ficam no volume `nodus-data`: sobrevivem a `docker compose down`, mas *
 
 Ao digitar `#` ou `@`, aparece o autocompletar. Use **Tab** ou **Enter** para aceitar, **↑ ↓** para navegar.
 
+O lançamento rápido **não** tem forma de pagamento nem observação, de propósito: continua sendo uma linha só. Para isso existe o formulário.
+
+### Formulário (botão "Novo lançamento" ou tecla `n`)
+
+| Campo | Regras |
+|---|---|
+| **Despesa / Receita** | Só filtra a lista de categorias. O tipo continua morando na categoria (ver seção 6). |
+| **Valor, Data** | Mesmos formatos do lançamento rápido (`42,90`, `1.234,56`, `1,5k`). Data padrão: hoje. |
+| **Categoria** | Obrigatória, escolhida de propósito (não vem pré-selecionada). |
+| **Pago com** | Conta ou um cartão. A dica abaixo mostra a fatura em que a compra cai. |
+| **Forma de pagamento** | Só quando é **Conta**: Pix, débito, dinheiro, boleto, cheque, transferência ou "não informada". É só descritiva: não muda saldo, fatura nem painel, porque tudo isso sai da conta do mesmo jeito. No cartão o campo some: o cartão já é a forma. |
+| **Parcelas** | Só com cartão e despesa, 2x a 48x. O valor é o **total**; a dica mostra as parcelas e da primeira à última fatura. |
+| **Descrição** | Opcional. Vazia, usa o nome da categoria (como no lançamento rápido). |
+| **Observação** | Opcional, até 500 caracteres. Aparece na fita como uma segunda linha (`↳ …`). Numa compra parcelada, **vale para todas as parcelas**, ao criar e ao editar. |
+
+- **Começou no campo rápido?** Com texto digitado, o botão leva o que já foi entendido (valor, data, categoria, cartão, parcelas, descrição) para o formulário. Salvou: o campo rápido é limpo. Cancelou: o texto continua lá.
+- **Depois de lançado:** abra o lançamento na fita (clique ou `Enter`) para adicionar ou mudar a observação e a forma.
+- **Filtrar a fita** também procura pela forma e pela observação (ex.: `pix`, `boleto`, `nota fiscal`). A busca da API (`?q=`) olha descrição e observação.
+
 ### Cartão de crédito: como o dinheiro é contado
 
 São duas datas diferentes, e o Nodus guarda as duas:
@@ -325,6 +354,7 @@ Na Fita e no Painel:
 | Tecla | Ação |
 |---|---|
 | `/` | Ir para o campo de lançamento |
+| `n` | Novo lançamento pelo formulário (na Fita) |
 | `[` / `]` | Mês anterior / próximo |
 | `t` | Voltar ao mês atual |
 | `1` `2` `3` `4` | Fita · Painel · Cartões · Categorias |
@@ -336,6 +366,7 @@ Na Fita e no Painel:
 ### Comportamentos pensados para "não falhar"
 
 - **Lançamento instantâneo:** a linha aparece na fita antes da resposta da API. Se a API falhar, a linha some **e o texto digitado volta ao campo**. Basta apertar Enter de novo.
+- **Formulário não perde nada:** se a API falhar ao lançar ou salvar, a folha continua aberta com tudo preenchido e o erro aparece nela. Erro de validação leva o cursor ao campo com problema.
 - **Enter antes de carregar:** se você digitar e apertar Enter antes das categorias chegarem, o lançamento entra na fila e é enviado sozinho.
 - **Apagar com desfazer:** o item some na hora e só é apagado no servidor após 5 s. Se você fechar a aba nesse intervalo, a exclusão é enviada mesmo assim (`keepalive`).
 - **Sessão expirada:** você volta ao login com um aviso, o cookie velho é limpo e não há loop de redirecionamento.
@@ -395,7 +426,7 @@ nodus/
 | GET POST | `/api/transactions?month=AAAA-MM` ou `?q=texto` | |
 | PATCH DELETE | `/api/transactions/:id` | |
 | GET | `/api/transactions/memory` | descrição → categoria, para o lançamento rápido |
-| | | POST aceita `cardId` e `installments`; DELETE aceita `?scope=group` (todas as parcelas) |
+| | | POST aceita `cardId`, `installments`, `paymentMethod` e `note`; PATCH aceita `paymentMethod` e `note` (numa parcela, a observação vale para a compra inteira); DELETE aceita `?scope=group` (todas as parcelas); `?q=` busca na descrição e na observação |
 | GET POST | `/api/cards` | cartões com faturas resumidas (situação, total, pago, falta) |
 | PATCH DELETE | `/api/cards/:id` | DELETE recusa (409) se houver lançamentos |
 | GET | `/api/cards/:id/statements/:AAAA-MM` | itens e pagamentos de uma fatura |
@@ -409,6 +440,10 @@ Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo 
 ---
 
 ## 6. Decisões e trade-offs
+
+**Forma de pagamento é descritiva, e só fora do cartão (v4.1).** Pix, débito, dinheiro, boleto, cheque e transferência tiram da conta do mesmo jeito, então a forma não entra em nenhuma conta do saldo, da fatura ou do painel. Com cartão ela é sempre `null`: o cartão já é a forma, e guardar as duas abriria espaço para contradição ("cartão Nubank, forma Pix"). Mover um lançamento para um cartão limpa a forma; pedir forma para um lançamento do cartão é recusado (`PAYMENT_METHOD_WITH_CARD`). É `String` validada pelo Zod, como o `kind`. "Recorrente" não entra na lista: é frequência, não forma (aluguel recorrente no boleto, assinatura recorrente no cartão), e vai ser um recurso próprio.
+
+**Observação separada da descrição (v4.1).** A descrição alimenta a memória do lançamento rápido (`uber` → Transporte). Um texto longo ali ("uber pro aeroporto com a Ana") quebraria o reconhecimento. Por isso a observação é outro campo, com outro limite (500). Numa compra parcelada ela é da **compra**: criar e editar gravam em todas as parcelas na mesma transação do banco. A descrição continua por parcela, como antes.
 
 **Dinheiro em centavos (`Int`), nunca `Float`.** `0.1 + 0.2 !== 0.3`; num app financeiro isso vira o saldo fantasma de R$ 0,01. A conversão para reais existe só na tela.
 
@@ -456,6 +491,8 @@ Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo 
 
 Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projeto foi construído:
 
+- **v4.1 (formulário, forma, observação):** **9 testes de integração** novos no backend (forma aceita e recusada, forma com cartão recusada na criação e na edição, mover para o cartão limpa a forma, observação aparada e vazia → `null`, limite de 500, observação nasce e muda em **todas as parcelas** enquanto a descrição continua por parcela, isolamento entre contas e entre compras, busca pela observação, CSV com a forma e a observação protegida contra fórmula, exportação LGPD com os campos novos) e **13 de frontend** (regras do formulário, plano de parcelas, o que vai no PATCH). **Mutação proposital** da propagação da observação e da limpeza da forma: os testes pegam as duas. **Migração:** o SQL é idêntico ao que o motor oficial de migrações do Prisma 7.10.1 gera (versão WebAssembly, a mesma do Prisma instalado); o banco montado pelas migrations bate item por item (88 colunas, índices e restrições) com o montado direto do `schema.prisma`; e um banco no formato v4.0.1 com **300 lançamentos** passou pela migração com quantidade, soma e conteúdo idênticos. **Navegador real (Chrome), build de produção: 19 fluxos** (botão e tecla `n`, foco no valor, validação com foco no campo, receita filtra categorias, lançar com Pix e observação, parcelado 6x com prévia das faturas, editar a observação na 1ª parcela e conferir na 2ª no mês seguinte, trocar a forma depois, lançamento rápido intacto, texto levado do campo rápido para o formulário, cancelar sem perder o texto, **API derrubada no meio do lançamento** sem perder nada, filtro por forma e observação, `n` não descarta uma edição aberta, celular), **axe-core sem violações** (Fita, formulário novo, edição de parcela, formulário no celular) e zero erros de console.
+
 - **v4 (Postgres):** os testes de backend rodam contra um **Postgres real** (embutido), inclusive o de 20 logins simultâneos com pool de 5 conexões. Mutação proposital da trava de concorrência é detectada (20 senhas conferidas em vez de 3). `db:import-sqlite` testado com bancos no formato v3.1 e v3.2 (547 lançamentos e 24 pagamentos, somas iguais dos dois lados), recusa banco não vazio, backup → restauração ida e volta, e login com o hash de senha importado. `vercel build` (CLI oficial 65.2) gera a Function da API (entrada `src/app.js`) e o site Next sem erros. Os 19 fluxos no navegador, as 10 checagens de teclado e o axe (24 combinações, zero violações) foram refeitos com a API de produção sobre Postgres.
 - **v3.2 (segurança, LGPD, acessibilidade):** mais **30 testes de backend** (bloqueio progressivo com relógio controlado; 20 logins em paralelo conferindo **no máximo 3 senhas**, contadas no bcrypt; e-mail inexistente bloqueia igual; revogação de sessão; token adulterado; convite; campo-isca; senha comum e acima de 72 bytes; exportação sem hash; exclusão de conta com cartão e pagamentos; CSV contra injeção de fórmula; corpo grande → 413; API recusa acesso sem o segredo do proxy; `X-Forwarded-For` forjado não muda o limite; configuração insegura de produção recusada) e **7 de frontend** (regras do proxy `/api`). No navegador (Chromium, build de produção, API em `NODE_ENV=production`): **19 fluxos** (aviso de cookies, cadastro com termos e convite, cookie `__Host-`/`HttpOnly`/`Secure`, lançamento com a CSP ativa, Minha conta, exportar, trocar senha, sair de todos, bloqueio na 3ª senha, painel com gráficos sob a CSP, CSRF, excluir conta, **zero violações de CSP e zero erros de console**), **10 checagens de teclado** e **axe-core (WCAG 2.1/2.2 AA) em 24 combinações de tela × estado × desktop/celular: zero violações**. `npm audit`: zero vulnerabilidades.
 - **Backend:** type-check estrito, build e **57 testes**. Incluem **20 regras de fatura** (fechamento, virada de ano, dia 31 em fevereiro, compra no dia do fechamento, parcelas que somam exatamente o total) e **9 testes de integração de cartão**: despesa no mês da compra sem sair da conta, pagamento que não vira despesa, pagamento parcial e acima do restante, parcelas em faturas consecutivas, recálculo só de faturas não pagas, estorno, CSV e **isolamento** (ninguém usa, vê ou paga o cartão de outra conta). Os demais: unitários (datas, projeção, fluxo, comparação "até o mesmo dia") e integração **ponta a ponta com SQLite real**, criado com as mesmas migrations versionadas. Cobrem cadastro/login/logout, cookie `HttpOnly` + `SameSite=Lax`, validação (centavos fracionados, data impossível, mês 13), **isolamento entre contas** (ninguém lê, edita ou usa a categoria de outra conta), mesclar, bloqueio de exclusão, CSV com aspas e `;` escapados, JSON malformado → 400, e FKs ativas.
@@ -490,7 +527,10 @@ Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projet
 ## 8. Limitações conhecidas e próximos passos
 
 - **Sem modo escuro.** O sistema visual "papel-moeda" foi desenhado para fundo claro; um modo escuro precisa de rampas próprias (e de nova validação de contraste), não de inversão automática.
-- **Sem lançamentos recorrentes** (aluguel todo dia 10). É o próximo recurso natural.
+- **Sem lançamentos recorrentes** (aluguel todo dia 10). É o próximo recurso natural. Vai ser um recurso próprio (frequência), não uma forma de pagamento.
+- **Boleto e cheque pré-datado não têm "a pagar":** com data futura, entram como "programado" e contam como pagos quando a data chega, como qualquer lançamento futuro. Uma lista de contas a pagar (pago / em aberto) é um recurso à parte.
+- **Forma de pagamento só no formulário,** não no lançamento rápido: o `@` é dos cartões e aceita só o começo do nome (`@b` seria Bradesco ou boleto?).
+- **Filtros no Painel** (por cartão, categoria e forma) ainda não existem; a Fita já filtra por texto, inclusive forma e observação.
 - **Cartão:** juros do rotativo não são calculados. Pagamento parcial deixa o restante na fatura como "vencida", sem juros. Compra internacional (IOF/câmbio) é lançada pelo valor em reais.
 - **Busca entre meses:** a API aceita `?q=` em `/api/transactions`, mas a interface filtra só o mês aberto.
 - **Uma moeda (BRL)** e um usuário por conta (sem contas compartilhadas).

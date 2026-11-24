@@ -55,7 +55,9 @@ export const accountService = {
       format: 'nodus-export',
       version: 1,
       exportedAt: new Date().toISOString(),
-      notes: 'Valores em centavos (amountCents, budgetCents, limitCents). Datas de lançamento em AAAA-MM-DD.',
+      notes:
+        'Valores em centavos (amountCents, budgetCents, limitCents). Datas de lançamento em AAAA-MM-DD. ' +
+        'paymentMethod: forma de pagamento quando saiu da conta (null = no cartão ou não informada). note: observação do lançamento.',
       user,
       categories: categories.map(strip),
       cards: cards.map(strip),

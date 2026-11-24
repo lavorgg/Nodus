@@ -4,8 +4,8 @@
  * Mesma string de backend/src/lib/legal.ts. O cadastro envia esta versão e a
  * API recusa se for diferente da dela — mudou o texto aqui, mude lá também.
  */
-export const TERMS_VERSION = '2026-10-24';
-export const TERMS_UPDATED_LABEL = '24 de outubro de 2026';
+export const TERMS_VERSION = '2026-11-24';
+export const TERMS_UPDATED_LABEL = '24 de novembro de 2026';
 
 export interface LegalInfo {
   ownerName: string;

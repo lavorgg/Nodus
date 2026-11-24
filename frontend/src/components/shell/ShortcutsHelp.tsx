@@ -15,6 +15,7 @@ const EXAMPLES: [string, string][] = [
 
 const KEYS: [string, string][] = [
   ['/', 'escrever um lançamento'],
+  ['n', 'novo lançamento pelo formulário (na Fita)'],
   ['[  ]', 'mês anterior / próximo'],
   ['t', 'voltar ao mês atual'],
   ['1  2  3  4', 'Fita · Painel · Cartões · Categorias'],
@@ -63,6 +64,8 @@ export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose: () =>
         <p className="mt-5 text-sm leading-relaxed text-ink-2">
           Sem sinal, vale o tipo da categoria reconhecida (salário → receita); sem pista nenhuma, é despesa. Sem @, saiu da
           conta.
+          Para escolher a forma de pagamento (Pix, boleto, cheque…) ou escrever uma observação, use o botão{' '}
+          <strong className="font-semibold text-ink">Novo lançamento</strong> ou abra um lançamento da fita.
           Datas aceitas: <span className="font-mono text-[13px]">hoje, ontem, anteontem, seg…dom, dia 5, 05/10, 05/10/26</span>.
         </p>
 
