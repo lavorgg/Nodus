@@ -44,8 +44,8 @@ export function CookieNotice() {
       className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-xl flex-col gap-3 rounded-xl border border-rule bg-sheet px-4 py-3 text-sm text-ink shadow-lg sm:flex-row sm:items-center"
     >
       <p className="flex-1 leading-relaxed text-ink-2">
-        Usamos <strong className="text-ink">apenas um cookie essencial</strong>, para manter você conectado. Nada de
-        rastreamento, analytics ou publicidade.{' '}
+        Usamos <strong className="text-ink">apenas um cookie essencial</strong>, para manter você conectado (e um de
+        preferência, só se você escolher um tema). Nada de rastreamento, analytics ou publicidade.{' '}
         <Link href="/privacidade#cookies" className="font-medium text-accent underline underline-offset-4">
           Saiba mais
         </Link>

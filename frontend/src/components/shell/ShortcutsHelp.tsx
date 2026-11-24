@@ -39,7 +39,7 @@ export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose: () =>
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="card m-auto w-[min(640px,calc(100vw-2rem))] p-0 text-ink backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]"
+      className="card m-auto w-[min(640px,calc(100vw-2rem))] p-0 text-ink backdrop:bg-scrim backdrop:backdrop-blur-[2px]"
     >
       <div className="p-6 md:p-8">
         <div className="mb-6 flex items-start justify-between gap-4">

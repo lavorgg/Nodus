@@ -45,7 +45,7 @@ export function Toaster({ children }: { children: React.ReactNode }) {
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
             className={`animate-rise pointer-events-auto flex max-w-md items-center gap-4 rounded-xl px-4 py-3 text-sm shadow-lg ${
-              t.tone === 'error' ? 'bg-out text-white' : 'bg-ink text-paper'
+              t.tone === 'error' ? 'bg-out text-on-out' : 'bg-ink text-paper'
             }`}
           >
             <span>{t.message}</span>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { paint } from '@/lib/palette';
 
 export interface TableView {
   columns: string[];
@@ -85,10 +86,10 @@ export function ChartCard({ title, subtitle, legend, table, className = '', chil
 export function LegendKey({ color, label, variant = 'line' }: { color: string; label: string; variant?: 'line' | 'dash' | 'dot' | 'bar' }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      {variant === 'line' ? <span className="h-[2px] w-4 rounded-full" style={{ background: color }} /> : null}
+      {variant === 'line' ? <span className="h-[2px] w-4 rounded-full" style={{ background: paint(color) }} /> : null}
       {variant === 'dash' ? <span className="w-4 border-t-2 border-dashed" style={{ borderColor: color }} /> : null}
-      {variant === 'dot' ? <span className="h-2 w-2 rounded-full" style={{ background: color }} /> : null}
-      {variant === 'bar' ? <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: color }} /> : null}
+      {variant === 'dot' ? <span className="h-2 w-2 rounded-full" style={{ background: paint(color) }} /> : null}
+      {variant === 'bar' ? <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: paint(color) }} /> : null}
       {label}
     </span>
   );
@@ -102,7 +103,7 @@ export function TooltipBox({ title, rows }: { title: string; rows: { label: stri
       <ul className="space-y-1">
         {rows.map((r) => (
           <li key={r.label} className="flex items-center gap-3">
-            {r.color ? <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} /> : null}
+            {r.color ? <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: paint(r.color) }} /> : null}
             <span className="text-ink-2">{r.label}</span>
             <span className="ml-auto pl-3 font-mono text-ink tabular-nums">{r.value}</span>
           </li>

@@ -11,11 +11,12 @@ import { formatBRL, formatPlain } from '@/lib/money';
 import type { Card, StatementDetail, StatementStatus, StatementSummary } from '@/lib/types';
 import { CardForm, type CardFormValues } from './CardForm';
 import type { PayTarget } from './PayDialog';
+import { paint } from '@/lib/palette';
 
 const STATUS: Record<StatementStatus, { label: (s: StatementSummary) => string; tone: string }> = {
   open: { label: (s) => `Aberta · fecha ${formatDateBR(s.closingDate).slice(0, 5)}`, tone: 'bg-accent-soft text-accent' },
   closed: { label: (s) => `Fechada · vence ${formatDateBR(s.dueDate).slice(0, 5)}`, tone: 'bg-ink text-paper' },
-  overdue: { label: (s) => `Vencida em ${formatDateBR(s.dueDate).slice(0, 5)}`, tone: 'bg-out text-white' },
+  overdue: { label: (s) => `Vencida em ${formatDateBR(s.dueDate).slice(0, 5)}`, tone: 'bg-out text-on-out' },
   paid: { label: () => 'Paga', tone: 'bg-in-soft text-in' },
   future: { label: (s) => `Futura · vence ${formatDateBR(s.dueDate).slice(0, 5)}`, tone: 'bg-rule-2 text-ink-2' },
 };
@@ -50,7 +51,7 @@ function StatementItems({ card, statement }: { card: Card; statement: StatementS
                 ) : null}
               </span>
               <span className="hidden items-center gap-1.5 text-[12px] text-ink-3 sm:inline-flex">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: cat?.color }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: paint(cat?.color) }} />
                 {cat?.name}
               </span>
               <span className={`font-mono tabular-nums ${t.kind === 'INCOME' ? 'text-in' : ''}`}>
@@ -168,7 +169,7 @@ export function CardPanel({ card, onPay }: { card: Card; onPay: (t: PayTarget) =
   return (
     <section className="card overflow-hidden" aria-labelledby={`card-${card.id}`}>
       <header className="relative border-b border-rule p-5 md:p-6">
-        <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: card.color }} aria-hidden="true" />
+        <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: paint(card.color) }} aria-hidden="true" />
         <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1">
             <h2 id={`card-${card.id}`} className="text-lg font-semibold">

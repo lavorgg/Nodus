@@ -5,6 +5,7 @@ import { useFilter } from '@/components/shell/FilterContext';
 import { useCards, useCategories } from '@/hooks/use-data';
 import { MAX_FILTER_CATEGORIES, paidWithOptions, reconcileFilter } from '@/lib/filters';
 import type { PaidWith } from '@/lib/types';
+import { paint } from '@/lib/palette';
 
 const control =
   'h-9 rounded-lg border border-rule bg-paper/50 px-3 text-sm text-ink outline-none transition-colors hover:border-ink-3 focus-visible:border-accent';
@@ -101,7 +102,7 @@ export function FilterBar({ context }: { context: 'painel' | 'fita' }) {
                           onChange={() => toggleCategory(c.id)}
                           className="h-4 w-4 accent-[var(--color-ink)]"
                         />
-                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c.color }} aria-hidden="true" />
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: paint(c.color) }} aria-hidden="true" />
                         <span className="truncate">{c.name}</span>
                       </label>
                     </li>
@@ -154,7 +155,7 @@ export function FilterBar({ context }: { context: 'painel' | 'fita' }) {
             return (
               <li key={id}>
                 <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-rule bg-sheet pr-1 pl-2.5 text-[13px] font-medium">
-                  <span className="h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ background: paint(c.color) }} aria-hidden="true" />
                   {c.name}
                   <button
                     type="button"

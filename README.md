@@ -35,6 +35,10 @@ Prefere campos? O botão **Novo lançamento** (ou a tecla `n`) abre um formulár
 
 ## 0. Atualizando de uma versão anterior (sem perder dados)
 
+### Para a v4.3 (tema escuro)
+
+**Sem migração.** A Política de Privacidade ganhou a revisão **2026-11-24.2**: a tabela de cookies passa a listar o cookie de preferência `nodus_tema` e o filtro guardado na aba (`nodus:filtro`, que faltava desde a v4.2). Quem já tem conta vê o aviso de versão nova em Minha conta; não há novo aceite obrigatório.
+
 ### Para a v4.2 (filtros no Painel e na Fita)
 
 **Sem migração** e sem dependência nova: é só publicar (merge na `main`) ou, na sua máquina, `git pull` e reiniciar a API e o site.
@@ -216,7 +220,7 @@ npm test
 npm run typecheck
 npm run build
 
-# frontend: 95 testes (parser com @cartão e 10x, faturas, valores, leituras do mês, regras do proxy /api, formulário, filtros)
+# frontend: 104 testes (parser com @cartão e 10x, faturas, valores, leituras do mês, regras do proxy /api, formulário, filtros, cores dos temas)
 cd ../frontend
 npm test
 npm run typecheck
@@ -354,6 +358,13 @@ A barra **Filtrar despesas**, no topo do Painel e da Fita, responde "com o que e
 
 O filtro fica guardado como o mês: na aba. Sobrevive ao F5 e à troca entre Painel e Fita, e some ao fechar a aba. Sem filtro, o Painel ganhou o quadro **Com o que você pagou** (despesas do mês por cartão e forma).
 
+### Tema claro e escuro
+
+- **Padrão: segue o sistema** (claro ou escuro, conforme o celular ou computador).
+- **Botão sol/lua** na barra do topo: troca na hora e guarda a escolha.
+- **No menu da conta (inclusive no celular):** Sistema, Claro ou Escuro. "Sistema" apaga a escolha.
+- **A escolha fica num cookie** (`nodus_tema`, 1 ano) que o servidor lê. A página já chega no tema certo, sem piscar claro antes.
+
 ### Cartão de crédito: como o dinheiro é contado
 
 São duas datas diferentes, e o Nodus guarda as duas:
@@ -475,6 +486,15 @@ Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo 
 
 ## 6. Decisões e trade-offs
 
+**Tema escuro escolhido, não invertido (v4.3).** Cada cor tem um passo próprio para o fundo escuro.
+- **Paleta de categorias:** os mesmos 8 matizes, na mesma ordem, recalculados em OKLCH com luminosidade 0,66. Passa nas 5 checagens do validador de paletas do método de dataviz: faixa de luminosidade, croma, separação para daltonismo (pior par ΔE 12,6), visão normal (19,1) e contraste ≥ 3:1 no fundo escuro.
+- **Calendário:** a escala inverte (dia mais caro = mais claro), com degraus de contraste parecidos com os do claro.
+- **Cores que vêm dos dados** (categorias, cartões, nós do fluxo) passam por `paint(hex)`, que vira `var(--c-<hex>, <hex>)`. No claro vale o próprio hex; no escuro, o passo escuro. Nada muda no banco, e uma cor fora da paleta continua com o próprio hex.
+- **Cores da interface:** viraram variáveis CSS (`palette.ts`). Gráficos e Selo trocam de tema sem JavaScript.
+- **Teste de guarda:** `lib/theme-tokens.test.ts` lê o `globals.css` e falha se alguma cor quebrar os contrastes WCAG nos dois temas, se faltar o passo escuro de uma cor da paleta, se a escala do calendário perder a ordem, ou se os dois blocos escuros (escolhido e do sistema) deixarem de ser idênticos.
+
+**Cookie, não localStorage, para o tema (v4.3).** Com localStorage, só um script antes da pintura evitaria o tema claro piscando, e a CSP com nonce barra esse tipo de script. O servidor lê o cookie e já manda `data-theme` no `<html>` e a cor da barra (`theme-color`) certa.
+
 **Filtros lado a lado, calculados na API (v4.2).** O `/api/overview` devolve números já agregados, então o navegador não tem como filtrar. O filtro vira parâmetro e roda antes da matemática, numa função pura separada (`overview.filter.ts`), com os mesmos lançamentos já buscados (sem consulta extra, exceto a data da primeira forma registrada quando o filtro é por forma). Várias categorias viram **grupos independentes**: nenhum número do resultado é a soma delas (há teste que confere isso). Quando duas categorias escolhidas têm a mesma cor (a paleta tem 8), o gráfico dá à segunda a próxima cor livre; a legenda sempre mostra nome e cor. A Fita filtra no navegador com as mesmas regras (`lib/filters.ts`), sobre os lançamentos do mês que já estão na tela.
 
 **Forma de pagamento é descritiva, e só fora do cartão (v4.1).** Pix, débito, dinheiro, boleto, cheque e transferência tiram da conta do mesmo jeito, então a forma não entra em nenhuma conta do saldo, da fatura ou do painel. Com cartão ela é sempre `null`: o cartão já é a forma, e guardar as duas abriria espaço para contradição ("cartão Nubank, forma Pix"). Mover um lançamento para um cartão limpa a forma; pedir forma para um lançamento do cartão é recusado (`PAYMENT_METHOD_WITH_CARD`). É `String` validada pelo Zod, como o `kind`. "Recorrente" não entra na lista: é frequência, não forma (aluguel recorrente no boleto, assinatura recorrente no cartão), e vai ser um recurso próprio.
@@ -527,6 +547,19 @@ Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo 
 
 Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projeto foi construído:
 
+- **v4.3 (tema escuro):**
+  - **Cores conferidas por script:** paleta de categorias escura pelo validador do método de dataviz; contrastes WCAG de 21 pares de texto e fundo nos dois temas; escala do calendário. Viraram **7 testes de guarda** que leem o próprio CSS, mais 2 de cookie.
+  - **Chrome real, build de produção, 16 fluxos:**
+    - sistema escuro sem escolha;
+    - a cor do Mercado na fita é o passo escuro;
+    - linha do ritmo e calendário com as cores do tema;
+    - "Claro" no menu com o sistema escuro, e "Sistema" volta;
+    - botão da barra com `aria-pressed`;
+    - o HTML do servidor já vem com `data-theme="dark"` depois do F5;
+    - botão e menu sincronizados;
+    - celular.
+  - **axe-core sem violações** no escuro em Fita, Painel, Painel filtrado, formulário, Cartões, Categorias, Minha conta, Privacidade e celular, e no claro também.
+  - As suítes da v4.1 (19) e da v4.2 (13) passaram de novo.
 - **v4.2 (filtros):** **15 testes** novos no backend:
   - 11 unitários da função de filtros: lado a lado sem soma, orçamento só com filtro só por categoria, cartão pela data da compra, estorno fora, "sem histórico" antes da primeira forma, as 5 opções de "pago com", saneamento do filtro;
   - 4 de integração: Painel sem filtro intacto, isolamento entre contas, validação.
@@ -578,7 +611,8 @@ Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projet
 
 ## 8. Limitações conhecidas e próximos passos
 
-- **Sem modo escuro.** O sistema visual "papel-moeda" foi desenhado para fundo claro; um modo escuro precisa de rampas próprias (e de nova validação de contraste), não de inversão automática.
+- **Tela de abertura do app instalado (PWA) continua clara:** o manifesto aceita uma cor só. A barra do sistema acompanha o tema.
+- **Cor de categoria fora da paleta** (criada por fora do app) aparece com o próprio hex no tema escuro, sem passo próprio.
 - **Sem lançamentos recorrentes** (aluguel todo dia 10). É o próximo recurso natural. Vai ser um recurso próprio (frequência), não uma forma de pagamento.
 - **Boleto e cheque pré-datado não têm "a pagar":** com data futura, entram como "programado" e contam como pagos quando a data chega, como qualquer lançamento futuro. Uma lista de contas a pagar (pago / em aberto) é um recurso à parte.
 - **Forma de pagamento só no formulário,** não no lançamento rápido: o `@` é dos cartões e aceita só o começo do nome (`@b` seria Bradesco ou boleto?).

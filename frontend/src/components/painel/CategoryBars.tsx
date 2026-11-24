@@ -5,6 +5,7 @@ import { budgetStatus } from '@/components/fita/FitaAside';
 import { formatBRL, formatPlain } from '@/lib/money';
 import type { Overview } from '@/lib/types';
 import { ChartCard, LegendKey } from './ChartCard';
+import { INK, paint } from '@/lib/palette';
 
 /**
  * "Onde foi o dinheiro": barras horizontais por categoria, com o orçamento
@@ -23,11 +24,11 @@ export function CategoryBars({ overview }: { overview: Overview }) {
       subtitle="Saídas por categoria e seus orçamentos"
       legend={
         <>
-          <LegendKey color="#142028" label="gasto até hoje" variant="bar" />
+          <LegendKey color={INK} label="gasto até hoje" variant="bar" />
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-2.5 w-2.5 rounded-[3px]"
-              style={{ background: 'repeating-linear-gradient(135deg, #4A5A60 0 2px, transparent 2px 5px)' }}
+              style={{ background: 'repeating-linear-gradient(135deg, var(--color-ink-2) 0 2px, transparent 2px 5px)' }}
             />
             programado
           </span>
@@ -57,7 +58,7 @@ export function CategoryBars({ overview }: { overview: Overview }) {
             return (
               <li key={r.id}>
                 <div className="mb-1.5 flex items-baseline gap-2 text-[13px]">
-                  <span className="h-2 w-2 shrink-0 translate-y-[-1px] rounded-full" style={{ background: r.color }} />
+                  <span className="h-2 w-2 shrink-0 translate-y-[-1px] rounded-full" style={{ background: paint(r.color) }} />
                   <span className="truncate font-medium">{r.name}</span>
                   {st?.label ? <span className={`shrink-0 text-[11px] font-semibold ${st.tone}`}>· {st.label}</span> : null}
                   <span className="ml-auto shrink-0 font-mono text-ink">{formatPlain(r.totalCents)}</span>
@@ -74,7 +75,7 @@ export function CategoryBars({ overview }: { overview: Overview }) {
                       title={`${formatBRL(r.scheduledCents)} programado para este mês`}
                       style={{
                         width: `${(r.scheduledCents / scaleMax) * 100}%`,
-                        background: 'repeating-linear-gradient(135deg, #4A5A60 0 2px, transparent 2px 5px)',
+                        background: 'repeating-linear-gradient(135deg, var(--color-ink-2) 0 2px, transparent 2px 5px)',
                       }}
                     />
                   ) : null}

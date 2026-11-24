@@ -8,6 +8,7 @@ import { useCards, useOverview } from '@/hooks/use-data';
 import { formatDateBR } from '@/lib/dates';
 import { formatBRL, formatPlain } from '@/lib/money';
 import type { Overview } from '@/lib/types';
+import { INK, paint, PREV, RULE, SHEET } from '@/lib/palette';
 
 /**
  * Conta × cartões. "Disponível" é a resposta para "quanto posso gastar?":
@@ -52,7 +53,7 @@ function AccountBlock({ overview }: { overview: Overview }) {
           return (
             <li key={card.id} className="rounded-xl border border-rule px-3 py-2.5">
               <div className="flex items-center gap-2 text-sm">
-                <span className="h-2 w-3 rounded-[2px]" style={{ background: card.color }} />
+                <span className="h-2 w-3 rounded-[2px]" style={{ background: paint(card.color) }} />
                 <span className="font-medium">{card.name}</span>
                 <span className="ml-auto text-[11px] text-ink-3">
                   aberta {open ? formatPlain(open.totalCents) : '0,00'} · fecha {open ? formatDateBR(open.closingDate).slice(0, 5) : `dia ${card.closingDay}`}
@@ -134,15 +135,15 @@ function MiniPace({ overview }: { overview: Overview }) {
   return (
     <figure className="m-0">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-16 w-full" role="img" aria-label="Gasto acumulado do mês comparado ao mês passado">
-        <line x1="0" x2={W} y1={H - 2} y2={H - 2} stroke="#D3DBD4" />
-        <path d={line('previousCents')} fill="none" stroke="#9AA6A1" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d={line('projectedCents')} fill="none" stroke="#142028" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="3 3" />
-        <path d={line('currentCents')} fill="none" stroke="#142028" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {last ? <circle cx={x(last.day)} cy={y(last.currentCents ?? 0)} r="4" fill="#142028" stroke="#F7F8F4" strokeWidth="2" /> : null}
+        <line x1="0" x2={W} y1={H - 2} y2={H - 2} stroke={RULE} />
+        <path d={line('previousCents')} fill="none" stroke={PREV} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d={line('projectedCents')} fill="none" stroke={INK} strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="3 3" />
+        <path d={line('currentCents')} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {last ? <circle cx={x(last.day)} cy={y(last.currentCents ?? 0)} r="4" fill={INK} stroke={SHEET} strokeWidth="2" /> : null}
       </svg>
       <figcaption className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-3">
         <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 bg-ink" /> este mês</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 bg-[#9AA6A1]" /> mês passado</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 bg-[var(--color-prev)]" /> mês passado</span>
         {overview.projection ? (
           <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-ink/45" /> projeção</span>
         ) : null}
@@ -190,7 +191,7 @@ export function Meter({
           title="Programado para este mês (ainda não aconteceu)"
           style={{
             width: `${schedPct}%`,
-            background: 'repeating-linear-gradient(135deg, #4A5A60 0 2px, transparent 2px 5px)',
+            background: 'repeating-linear-gradient(135deg, var(--color-ink-2) 0 2px, transparent 2px 5px)',
           }}
         />
       ) : null}
@@ -294,7 +295,7 @@ export function FitaAside() {
               <li key={b.id}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: b.color }} />
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: paint(b.color) }} />
                     <span className="truncate">{b.name}</span>
                     {(() => {
                       const st = budgetStatus(b.totalCents, b.budgetCents ?? 1, expected, b.scheduledCents);

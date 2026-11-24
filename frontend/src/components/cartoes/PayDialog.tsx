@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api';
 import { formatDateBR, isValidDate, monthShort } from '@/lib/dates';
 import { formatBRL, formatPlain, parseAmount } from '@/lib/money';
 import type { Card, StatementSummary } from '@/lib/types';
+import { paint } from '@/lib/palette';
 
 export interface PayTarget {
   card: Card;
@@ -78,13 +79,13 @@ export function PayDialog({ target, onClose }: { target: PayTarget | null; onClo
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="pay-title"
-      className="card m-auto w-[min(440px,calc(100vw-2rem))] p-0 text-ink backdrop:bg-ink/40"
+      className="card m-auto w-[min(440px,calc(100vw-2rem))] p-0 text-ink backdrop:bg-scrim"
     >
       {target ? (
         <form onSubmit={submit} className="space-y-5 p-6">
           <div>
             <p className="eyebrow flex items-center gap-2">
-              <span className="h-2 w-3 rounded-[2px]" style={{ background: target.card.color }} />
+              <span className="h-2 w-3 rounded-[2px]" style={{ background: paint(target.card.color) }} />
               {target.card.name} · fatura de {monthShort(target.statement.statement, true)}
             </p>
             <h2 id="pay-title" className="mt-1 text-lg font-semibold">

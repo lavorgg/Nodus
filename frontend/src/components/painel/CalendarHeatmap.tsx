@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useMonth } from '@/components/shell/MonthContext';
 import { addDays, formatDateBR, monthShort, WEEKDAYS_LONG, weekdayOf } from '@/lib/dates';
 import { formatBRL, formatPlain } from '@/lib/money';
-import { HEAT, INK_3 } from '@/lib/palette';
+import { HEAT, INK, INK_3 } from '@/lib/palette';
 import type { Overview } from '@/lib/types';
 import { ChartCard } from './ChartCard';
 
@@ -112,7 +112,7 @@ export function CalendarHeatmap({
                 height={CELL}
                 rx={3}
                 fill={HEAT[model.level(c.value)]}
-                stroke={c.date.slice(0, 7) === month ? '#142028' : 'none'}
+                stroke={c.date.slice(0, 7) === month ? INK : 'none'}
                 strokeOpacity={0.35}
                 strokeWidth={c.date.slice(0, 7) === month ? 1 : 0}
                 className="cursor-pointer"

@@ -9,7 +9,7 @@ import { keys, useCategories, useOverview, useRefreshLedger } from '@/hooks/use-
 import { api, ApiError } from '@/lib/api';
 import { monthLabel } from '@/lib/dates';
 import { formatPlain, parseAmount } from '@/lib/money';
-import { NEUTRAL, PALETTE } from '@/lib/palette';
+import { NEUTRAL, paint, PALETTE } from '@/lib/palette';
 import type { Category, Kind } from '@/lib/types';
 
 const input =
@@ -86,7 +86,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
         aria-expanded={open}
         className="grid h-9 w-9 place-items-center rounded-lg hover:bg-rule-2"
       >
-        <span className="h-4 w-4 rounded-full ring-2 ring-sheet" style={{ background: value }} />
+        <span className="h-4 w-4 rounded-full ring-2 ring-sheet" style={{ background: paint(value) }} />
       </button>
       {open ? (
         <div className="card animate-rise absolute top-full left-0 z-30 mt-1 grid grid-cols-5 gap-1.5 p-2">
@@ -100,7 +100,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
                 setOpen(false);
               }}
               className={`h-7 w-7 rounded-full ${c.toLowerCase() === value.toLowerCase() ? 'ring-2 ring-ink ring-offset-2 ring-offset-sheet' : ''}`}
-              style={{ background: c }}
+              style={{ background: paint(c) }}
             />
           ))}
         </div>

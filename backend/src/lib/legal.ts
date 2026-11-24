@@ -6,4 +6,4 @@
  * (frontend/src/lib/legal.ts) — a API recusa cadastro com versão diferente,
  * então os dois lados não ficam dessincronizados sem ninguém perceber.
  */
-export const TERMS_VERSION = '2026-11-24';
+export const TERMS_VERSION = '2026-11-24.2';

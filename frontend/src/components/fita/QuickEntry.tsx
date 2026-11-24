@@ -21,6 +21,7 @@ import { addMonthsToDate, splitInstallments, statementFor } from '@/lib/statemen
 import { normalize } from '@/lib/text';
 import type { Draft } from '@/lib/transaction-form';
 import type { Card, Category } from '@/lib/types';
+import { paint } from '@/lib/palette';
 
 /** Token sob o cursor, para o autocompletar de #categoria e @cartão. */
 function tokenAt(text: string, caret: number) {
@@ -333,9 +334,9 @@ export function QuickEntry({ onCreated, onOpenForm, clearSignal }: QuickEntryPro
                   className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ${i === highlight ? 'bg-rule-2' : ''}`}
                 >
                   {s.type === 'card' ? (
-                    <span className="h-2.5 w-3.5 rounded-[3px]" style={{ background: s.item.color }} />
+                    <span className="h-2.5 w-3.5 rounded-[3px]" style={{ background: paint(s.item.color) }} />
                   ) : (
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.item.color }} />
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: paint(s.item.color) }} />
                   )}
                   <span className="flex-1">{s.item.name}</span>
                   <span className="text-xs text-ink-3">
@@ -364,7 +365,7 @@ export function QuickEntry({ onCreated, onOpenForm, clearSignal }: QuickEntryPro
               </span>
               {resolution.category ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full" style={{ background: resolution.category.color }} />
+                  <span className="h-2 w-2 rounded-full" style={{ background: paint(resolution.category.color) }} />
                   <span className="font-medium">{resolution.category.name}</span>
                   <span className="text-ink-3">{SOURCE_LABEL[resolution.source]}</span>
                 </span>
@@ -373,7 +374,7 @@ export function QuickEntry({ onCreated, onOpenForm, clearSignal }: QuickEntryPro
               )}
               {card ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-3 rounded-[2px]" style={{ background: card.color }} />
+                  <span className="h-2 w-3 rounded-[2px]" style={{ background: paint(card.color) }} />
                   <span className="font-medium">{card.name}</span>
                   <span className="text-ink-3">fatura de {monthShort(statementFor(parsed.date, card))}</span>
                 </span>

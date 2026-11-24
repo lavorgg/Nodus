@@ -242,7 +242,7 @@ export function TransactionSheet({ target, categories, cards, onClose, onCreated
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="sheet-title"
-      className="card fixed inset-x-0 top-auto bottom-0 m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-b-none p-0 text-ink backdrop:bg-ink/35 md:inset-y-0 md:right-0 md:left-auto md:h-dvh md:max-h-none md:w-[440px] md:rounded-none md:rounded-l-[14px]"
+      className="card fixed inset-x-0 top-auto bottom-0 m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-b-none p-0 text-ink backdrop:bg-scrim md:inset-y-0 md:right-0 md:left-auto md:h-dvh md:max-h-none md:w-[440px] md:rounded-none md:rounded-l-[14px]"
     >
       {target ? (
         <form onSubmit={save} noValidate className="flex min-h-full flex-col gap-5 p-6">
