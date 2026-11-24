@@ -15,6 +15,8 @@ interface TapeProps {
   cardsById: Map<string, Card>;
   today: string;
   filter: string;
+  /** Mensagem da fita vazia sem busca de texto (ex.: filtro de despesas sem resultado). */
+  emptyText?: string;
   highlightId: string | null;
   onOpen: (tx: Transaction) => void;
   onDelete: (tx: Transaction) => void;
@@ -139,7 +141,7 @@ function PaymentRow({ payment, card }: { payment: CardPayment; card: Card | unde
   );
 }
 
-export function Tape({ transactions, payments, byId, cardsById, today, filter, highlightId, onOpen, onDelete }: TapeProps) {
+export function Tape({ transactions, payments, byId, cardsById, today, filter, emptyText, highlightId, onOpen, onDelete }: TapeProps) {
   const days = useMemo<Day[]>(() => {
     const q = normalize(filter);
     const visible = transactions.filter((t) => {
@@ -175,7 +177,7 @@ export function Tape({ transactions, payments, byId, cardsById, today, filter, h
   if (days.length === 0) {
     return (
       <p className="px-3 py-14 text-center text-sm text-ink-3">
-        {filter ? 'Nada encontrado com esse filtro.' : 'Nada anotado neste mês ainda. Escreva o primeiro gasto no campo acima.'}
+        {filter ? 'Nada encontrado com esse filtro.' : (emptyText ?? 'Nada anotado neste mês ainda. Escreva o primeiro gasto no campo acima.')}
       </p>
     );
   }

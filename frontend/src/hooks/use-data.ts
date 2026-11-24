@@ -2,7 +2,9 @@
 
 import useSWR, { useSWRConfig } from 'swr';
 import { useCallback, useMemo } from 'react';
+import { useFilter } from '@/components/shell/FilterContext';
 import { useMonth } from '@/components/shell/MonthContext';
+import { filterQuery } from '@/lib/filters';
 import { buildMemoryIndex } from '@/lib/quick-entry';
 import type { Card, CardPayment, Category, MemoryEntry, Overview, Transaction, User } from '@/lib/types';
 
@@ -12,7 +14,7 @@ export const keys = {
   cards: (today: string) => `/cards?today=${today}`,
   memory: '/transactions/memory',
   month: (month: string) => `/transactions?month=${month}`,
-  overview: (month: string, today: string) => `/overview?month=${month}&today=${today}`,
+  overview: (month: string, today: string, filter = '') => `/overview?month=${month}&today=${today}${filter}`,
 };
 
 export function useMe() {
@@ -45,9 +47,14 @@ export function useMonthTransactions(month: string) {
   return { transactions: data?.transactions, payments: data?.payments ?? [], error, isLoading };
 }
 
-export function useOverview() {
+/**
+ * `filtered`: o Painel pede com o filtro de despesas; o resumo da Fita, sem
+ * (ele é do mês inteiro). Cada combinação tem seu cache no SWR.
+ */
+export function useOverview({ filtered = false }: { filtered?: boolean } = {}) {
   const { month, today } = useMonth();
-  const { data, error, isLoading, isValidating } = useSWR<Overview>(keys.overview(month, today));
+  const { filter } = useFilter();
+  const { data, error, isLoading, isValidating } = useSWR<Overview>(keys.overview(month, today, filtered ? filterQuery(filter) : ''));
   // keepPreviousData (no SWRConfig) mantém o mês anterior na tela durante a
   // troca; `stale` deixa a UI esmaecer em vez de piscar um esqueleto.
   const stale = !!data && data.month !== month;

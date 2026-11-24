@@ -32,6 +32,8 @@ function overview(partial: Partial<Overview['totals']> = {}, extra: Partial<Over
     heatmap: { start: '', end: '', maxCents: 0, days: {} },
     weekdays: [],
     top: [],
+    paidWith: [],
+    filtered: null,
     ...extra,
   };
 }

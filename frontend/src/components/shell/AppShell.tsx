@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { SWRConfig } from 'swr';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { fetcher } from '@/lib/api';
+import { FilterProvider } from './FilterContext';
 import { MonthProvider, useMonth } from './MonthContext';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { Toaster } from './Toaster';
@@ -52,9 +53,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }}
     >
       <MonthProvider>
-        <Toaster>
-          <Frame>{children}</Frame>
-        </Toaster>
+        <FilterProvider>
+          <Toaster>
+            <Frame>{children}</Frame>
+          </Toaster>
+        </FilterProvider>
       </MonthProvider>
     </SWRConfig>
   );

@@ -19,7 +19,16 @@ const LEFT = 26;
  * gasto, não linear: com aluguel de R$ 2.000 num dia e cafés de R$ 8 nos
  * outros, uma escala linear pintaria o ano inteiro do tom mais claro.
  */
-export function CalendarHeatmap({ overview }: { overview: Overview }) {
+export function CalendarHeatmap({
+  overview,
+  title = 'Calendário de gastos',
+  subtitle = 'Últimos 12 meses · clique num dia para abrir o mês',
+}: {
+  /** Só o calendário e o "hoje": o Painel filtrado passa o calendário do grupo. */
+  overview: Pick<Overview, 'heatmap' | 'today'>;
+  title?: string;
+  subtitle?: string;
+}) {
   const { setMonth, month } = useMonth();
   const { start, days } = overview.heatmap;
   // Dias que ainda não aconteceram não são "dias sem gasto": nem são desenhados.
@@ -59,8 +68,8 @@ export function CalendarHeatmap({ overview }: { overview: Overview }) {
 
   return (
     <ChartCard
-      title="Calendário de gastos"
-      subtitle="Últimos 12 meses · clique num dia para abrir o mês"
+      title={title}
+      subtitle={subtitle}
       table={{
         columns: ['Dia', 'Despesa'],
         numeric: [1],
