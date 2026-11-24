@@ -139,7 +139,7 @@ node --env-file=deploy.env scripts/predeploy-check.mjs --full
 
 Depois, o que só uma pessoa confere:
 
-- [ ] Passo a passo de `docs/DEPLOY-VERCEL.md` seguido; banco Neon só no ambiente Production (Preview desmarcado).
+- [ ] Banco Neon conectado só ao ambiente Production na Vercel (Preview desmarcado).
 - [ ] Região **São Paulo** nos dois projetos da Vercel (`gru1`) e no Neon (`aws-sa-east-1`).
 - [ ] `LEGAL_PROVIDERS` lista exatamente os provedores usados, e a retenção na Política bate com eles (Neon Free: histórico de 6 h; backups manuais apagados após 30 dias).
 - [ ] Leu `/privacidade` e `/termos` publicados, com o seu nome e e-mail no lugar.
