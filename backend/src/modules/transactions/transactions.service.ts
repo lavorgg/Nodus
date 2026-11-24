@@ -4,10 +4,12 @@ import { env } from '../../config/env';
 import { monthBounds, todayIn } from '../../lib/dates';
 import { AppError, notFound } from '../../lib/errors';
 import { addMonthsToDate, splitInstallments, statementFor } from '../../lib/statements';
-import type {
-  CreateTransactionInput,
-  ListTransactionsQuery,
-  UpdateTransactionInput,
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '../../lib/validation';
+import {
+  PAYMENT_WITH_CARD,
+  type CreateTransactionInput,
+  type ListTransactionsQuery,
+  type UpdateTransactionInput,
 } from './transactions.schema';
 
 const select = {
@@ -21,6 +23,8 @@ const select = {
   installmentGroup: true,
   installmentIndex: true,
   installmentCount: true,
+  paymentMethod: true,
+  note: true,
   createdAt: true,
   category: { select: { kind: true } },
 } as const;
@@ -36,6 +40,8 @@ type Row = {
   installmentGroup: string | null;
   installmentIndex: number | null;
   installmentCount: number | null;
+  paymentMethod: string | null;
+  note: string | null;
   createdAt: Date;
   category: { kind: string };
 };
@@ -76,10 +82,11 @@ export function csvField(value: string): string {
 
 export const transactionsService = {
   async list(userId: string, query: ListTransactionsQuery) {
+    type Contains = { contains: string; mode: 'insensitive' };
     const where: {
       userId: string;
       date?: { gte: string; lte: string };
-      description?: { contains: string; mode: 'insensitive' };
+      OR?: [{ description: Contains }, { note: Contains }];
     } = {
       userId,
     };
@@ -87,7 +94,9 @@ export const transactionsService = {
     let range: { start: string; end: string } | null = null;
     if (query.q) {
       // Postgres diferencia maiúsculas no LIKE; "Uber" precisa achar "uber".
-      where.description = { contains: query.q, mode: 'insensitive' };
+      // A busca olha a descrição e a observação.
+      const contains: Contains = { contains: query.q, mode: 'insensitive' };
+      where.OR = [{ description: contains }, { note: contains }];
     } else {
       const month = query.month ?? todayIn(env.timezone).slice(0, 7);
       range = monthBounds(month);
@@ -115,14 +124,16 @@ export const transactionsService = {
   },
 
   /**
-   * Cria um lançamento — ou N, se parcelado. Parcelas: mesma descrição, uma
-   * por mês a partir da data da compra, cada uma na sua fatura; somam
-   * exatamente o total. Retorna o primeiro lançamento e quantos foram criados.
+   * Cria um lançamento — ou N, se parcelado. Parcelas: mesma descrição e
+   * mesma observação, uma por mês a partir da data da compra, cada uma na sua
+   * fatura; somam exatamente o total. Retorna o primeiro lançamento e quantos
+   * foram criados.
    */
   async create(userId: string, input: CreateTransactionInput) {
     const category = await categoryOrThrow(userId, input.categoryId);
     const card = input.cardId ? await cardOrThrow(userId, input.cardId) : null;
     const description = input.description || category.name;
+    const note = input.note ?? null;
 
     if (!input.installments) {
       const row = await prisma.transaction.create({
@@ -134,6 +145,9 @@ export const transactionsService = {
           date: input.date,
           cardId: card?.id ?? null,
           statement: card ? statementFor(input.date, card) : null,
+          // O schema já recusa forma + cartão; aqui só garante o null.
+          paymentMethod: card ? null : (input.paymentMethod ?? null),
+          note,
         },
         select,
       });
@@ -161,6 +175,8 @@ export const transactionsService = {
             installmentGroup: group,
             installmentIndex: i + 1,
             installmentCount: count,
+            paymentMethod: null,
+            note,
           },
           select,
         });
@@ -194,13 +210,38 @@ export const transactionsService = {
       statement = cardId ? statementFor(date, await cardOrThrow(userId, cardId)) : null;
     }
 
+    // Forma de pagamento só existe fora do cartão. Mover para um cartão limpa a
+    // forma sozinho; pedir uma forma para um lançamento que fica no cartão é erro.
+    let paymentMethod = input.paymentMethod;
+    if (cardId) {
+      if (paymentMethod) throw new AppError(422, PAYMENT_WITH_CARD, 'PAYMENT_METHOD_WITH_CARD');
+      if (cardChanging) paymentMethod = null;
+    }
+
+    const { note, ...fields } = input;
+    const data = {
+      ...fields,
+      ...(paymentMethod !== undefined ? { paymentMethod } : {}),
+      ...(note !== undefined ? { note } : {}),
+      ...(statement !== undefined ? { statement } : {}),
+    };
+
     // where com id + userId: a checagem de dono e a escrita são a mesma operação.
-    const row = await prisma.transaction.update({
-      where: { id, userId },
-      data: { ...input, ...(statement !== undefined ? { statement } : {}) },
-      select,
-    });
-    return toDto(row);
+    const updateRow = prisma.transaction.update({ where: { id, userId }, data, select });
+
+    // A observação é da compra: numa parcela, vale para todas as parcelas.
+    // As duas escritas vão na mesma transação (ou as duas, ou nenhuma).
+    if (note !== undefined && current.installmentGroup) {
+      const [, row] = await prisma.$transaction([
+        prisma.transaction.updateMany({
+          where: { userId, installmentGroup: current.installmentGroup, NOT: { id } },
+          data: { note },
+        }),
+        updateRow,
+      ]);
+      return toDto(row);
+    }
+    return toDto(await updateRow);
   },
 
   /** scope "group" apaga todas as parcelas da compra. Retorna quantas saíram. */
@@ -245,13 +286,24 @@ export const transactionsService = {
         amountCents: true,
         installmentIndex: true,
         installmentCount: true,
+        paymentMethod: true,
+        note: true,
         category: { select: { name: true, kind: true } },
         card: { select: { name: true } },
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
     });
 
-    const lines = ['data;descricao;categoria;tipo;valor;pagamento;parcela'];
+    // "pagamento": o cartão; senão a forma (Pix, boleto…); senão "conta"
+    // (lançamentos sem forma informada, como todos os anteriores à v4.1).
+    const paidWith = (r: (typeof rows)[number]) =>
+      r.card
+        ? `cartão ${r.card.name}`
+        : r.paymentMethod && r.paymentMethod in PAYMENT_METHOD_LABELS
+          ? PAYMENT_METHOD_LABELS[r.paymentMethod as PaymentMethod].toLowerCase()
+          : 'conta';
+
+    const lines = ['data;descricao;categoria;tipo;valor;pagamento;parcela;observacao'];
     for (const r of rows) {
       const [y, m, d] = r.date.split('-');
       const signed = (r.category.kind === 'EXPENSE' ? -r.amountCents : r.amountCents) / 100;
@@ -262,8 +314,9 @@ export const transactionsService = {
           csvField(r.category.name),
           r.category.kind === 'EXPENSE' ? 'despesa' : 'receita',
           signed.toFixed(2).replace('.', ','),
-          csvField(r.card ? `cartão ${r.card.name}` : 'conta'),
+          csvField(paidWith(r)),
           r.installmentIndex ? `${r.installmentIndex}/${r.installmentCount}` : '',
+          csvField(r.note ?? ''),
         ].join(';'),
       );
     }

@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { FitaAside, MobileSummary } from '@/components/fita/FitaAside';
 import { QuickEntry } from '@/components/fita/QuickEntry';
 import { Tape } from '@/components/fita/Tape';
-import { TransactionSheet } from '@/components/fita/TransactionSheet';
+import { TransactionSheet, type SheetTarget } from '@/components/fita/TransactionSheet';
 import { useMonth } from '@/components/shell/MonthContext';
 import { useCards, useCategories, useMonthTransactions } from '@/hooks/use-data';
+import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useLedger } from '@/hooks/use-ledger';
 import { monthLabel } from '@/lib/dates';
 import { formatPlain } from '@/lib/money';
+import type { Draft } from '@/lib/transaction-form';
 import type { Transaction } from '@/lib/types';
 
 export default function FitaPage() {
@@ -20,8 +22,10 @@ export default function FitaPage() {
   const { remove } = useLedger();
 
   const [filter, setFilter] = useState('');
-  const [editing, setEditing] = useState<Transaction | null>(null);
+  const [sheet, setSheet] = useState<SheetTarget>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  // Sobe quando um lançamento criado pelo formulário salva (limpa o texto levado do campo rápido).
+  const [formSaved, setFormSaved] = useState(0);
 
   useEffect(() => {
     document.title = 'Fita · Nodus';
@@ -33,8 +37,20 @@ export default function FitaPage() {
     return () => clearTimeout(t);
   }, [highlightId]);
 
-  const onOpen = useCallback((tx: Transaction) => setEditing(tx), []);
+  const onOpen = useCallback((tx: Transaction) => setSheet({ mode: 'edit', tx }), []);
   const onDelete = useCallback((tx: Transaction) => remove(tx), [remove]);
+  const openForm = useCallback((draft: Partial<Draft> = {}) => setSheet({ mode: 'create', draft }), []);
+  const onFormCreated = useCallback((id: string) => {
+    setHighlightId(id);
+    setFormSaved((n) => n + 1);
+  }, []);
+
+  useHotkeys({
+    // Com uma folha ou a ajuda aberta, "n" não troca o que está na tela (perderia a edição).
+    n: () => {
+      if (!document.querySelector('dialog[open]')) openForm();
+    },
+  });
 
   const list = transactions ?? [];
   const stale = transactions !== undefined && list.length > 0 && list[0]!.date.slice(0, 7) !== month;
@@ -49,7 +65,7 @@ export default function FitaPage() {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
       <h1 className="sr-only">Fita de {monthLabel(month)}</h1>
       <div className="min-w-0 space-y-6">
-        <QuickEntry onCreated={setHighlightId} />
+        <QuickEntry onCreated={setHighlightId} onOpenForm={openForm} clearSignal={formSaved} />
         <MobileSummary />
 
         <section className="card p-3 md:p-5" aria-labelledby="tape-title">
@@ -66,7 +82,7 @@ export default function FitaPage() {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Filtrar a fita…"
-              aria-label="Filtrar lançamentos por descrição ou categoria"
+              aria-label="Filtrar lançamentos por descrição, categoria, cartão, forma de pagamento ou observação"
               className="ml-auto h-9 w-full rounded-lg border border-rule bg-paper/50 px-3 text-sm outline-none focus:border-accent sm:w-56"
             />
           </div>
@@ -101,7 +117,13 @@ export default function FitaPage() {
 
       <FitaAside />
 
-      <TransactionSheet tx={editing} categories={categories} cards={cards} onClose={() => setEditing(null)} />
+      <TransactionSheet
+        target={sheet}
+        categories={categories}
+        cards={cards}
+        onClose={() => setSheet(null)}
+        onCreated={onFormCreated}
+      />
     </div>
   );
 }

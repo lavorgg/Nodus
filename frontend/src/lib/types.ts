@@ -1,5 +1,8 @@
 export type Kind = 'INCOME' | 'EXPENSE';
 
+/** Como saiu/entrou da CONTA. Cartão de crédito não entra aqui: é o próprio cartão. */
+export type PaymentMethod = 'PIX' | 'DEBITO' | 'DINHEIRO' | 'BOLETO' | 'CHEQUE' | 'TRANSFERENCIA';
+
 export interface User {
   id: string;
   name: string;
@@ -31,6 +34,10 @@ export interface Transaction {
   installmentGroup: string | null;
   installmentIndex: number | null;
   installmentCount: number | null;
+  /** Forma quando saiu da conta; null no cartão ou quando não informada. */
+  paymentMethod: PaymentMethod | null;
+  /** Observação livre; numa compra parcelada, a mesma em todas as parcelas. */
+  note: string | null;
   createdAt: string;
   /** Só no cliente: lançamento otimista ainda não confirmado pela API. */
   pending?: boolean;

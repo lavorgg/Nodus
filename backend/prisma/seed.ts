@@ -175,6 +175,36 @@ async function main() {
     cards[key] = await prisma.card.create({ data: { ...c, userId: user.id }, select: { id: true, closingDay: true, dueDay: true } });
   }
 
+  // Forma de pagamento (só fora do cartão) e observação, por descrição: fixo,
+  // sem consumir o gerador pseudoaleatório (os valores da demo não mudam).
+  const METHOD: Record<string, string> = {
+    Salário: 'TRANSFERENCIA',
+    '13º salário': 'TRANSFERENCIA',
+    'Freela landing page': 'PIX',
+    'Freela consultoria': 'PIX',
+    'Venda usado': 'PIX',
+    Aluguel: 'TRANSFERENCIA',
+    Condomínio: 'BOLETO',
+    'Conta de luz': 'BOLETO',
+    Internet: 'BOLETO',
+    Academia: 'DEBITO',
+    'Curso online': 'PIX',
+    Padaria: 'DINHEIRO',
+    Hortifruti: 'PIX',
+    Açougue: 'DEBITO',
+    Mercadinho: 'PIX',
+    Metrô: 'DEBITO',
+    Farmácia: 'PIX',
+    Consulta: 'PIX',
+    Exame: 'BOLETO',
+  };
+  const NOTE: Record<string, string> = {
+    Notebook: 'Para o trabalho. Nota fiscal e garantia na pasta azul.',
+    Geladeira: 'Garantia estendida de 1 ano incluída no valor.',
+    'Presentes de Natal': 'Família e amigo secreto do trabalho.',
+    Aluguel: 'Transferência para a imobiliária, até o dia 10.',
+  };
+
   // Mesma lógica de fatura/parcelas da API (lib/statements), para o seed não divergir do app.
   const rows: {
     userId: string;
@@ -187,10 +217,18 @@ async function main() {
     installmentGroup?: string;
     installmentIndex?: number;
     installmentCount?: number;
+    paymentMethod: string | null;
+    note: string | null;
   }[] = [];
   for (const d of generate(today)) {
     const card = d.card ? cards[d.card] : null;
-    const base = { userId: user.id, categoryId: idFor(d.category, d.kind), description: d.description };
+    const base = {
+      userId: user.id,
+      categoryId: idFor(d.category, d.kind),
+      description: d.description,
+      paymentMethod: card ? null : (METHOD[d.description] ?? null),
+      note: NOTE[d.description] ?? null,
+    };
     if (card && d.installments) {
       const group = randomUUID();
       splitInstallments(d.amountCents, d.installments).forEach((amountCents, i) => {

@@ -1,6 +1,6 @@
 {
   "name": "nodus-api",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "private": true,
   "description": "Nodus — API de finanças pessoais (Express + Prisma + Postgres)",
   "type": "commonjs",
