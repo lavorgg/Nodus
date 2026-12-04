@@ -121,6 +121,8 @@ export interface Overview {
     cardsOwedCents: number;
     availableCents: number;
     futureInstallmentsCents: number;
+    /** Empréstimos a receber até o fim do mês (já fora do em conta e do disponível). Ausente em API antiga. */
+    receivableCents?: number;
   };
   projection: { expenseCents: number; incomeCents: number; netCents: number; lowConfidence: boolean } | null;
   pace: {
@@ -192,4 +194,20 @@ export interface FilteredOverview {
     rows: { key: string; label: string; color: string; values: Record<string, number> }[];
   };
   top: { id: string; description: string; amountCents: number; date: string; categoryId: string; paidWith: string }[];
+}
+
+/** Empréstimo "a receber" (v4.4): saiu da conta, não é despesa, deve voltar. */
+export interface Loan {
+  id: string;
+  person: string;
+  amountCents: number;
+  date: string;
+  paymentMethod: PaymentMethod | null;
+  note: string | null;
+  repaidCents: number;
+  writtenOffCents: number;
+  outstandingCents: number;
+  status: 'open' | 'repaid' | 'written_off';
+  repayments: { id: string; amountCents: number; date: string }[];
+  writeOffTransaction: { id: string; amountCents: number; date: string; categoryId: string } | null;
 }

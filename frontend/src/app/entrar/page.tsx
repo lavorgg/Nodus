@@ -183,18 +183,22 @@ export default function EntrarPage() {
       <section className="flex flex-col justify-center px-5 py-10 sm:px-10" aria-label="Acesso à conta">
         <div className="mx-auto w-full max-w-sm">
           <h1 className="sr-only">Entrar no Nodus</h1>
-          <div className="mb-8 flex flex-col items-center gap-5 lg:hidden">
+          {/* Celular: sem o selo. Com 180 px ele empurrava o formulário para baixo da
+              dobra (375×812); a marca e a frase bastam. Tablet ainda mostra. */}
+          <div className="mb-6 flex flex-col items-center gap-3 sm:mb-8 sm:gap-5 lg:hidden">
             <Wordmark className="text-ink" />
-            <Seal
-              params={params}
-              size={180}
-              center="NDS"
-              centerSub="2026"
-              microtext="Nodus · anote um gasto em três segundos"
-              tone="in"
-              animate
-              detail={0.7}
-            />
+            <div className="hidden sm:block">
+              <Seal
+                params={params}
+                size={180}
+                center="NDS"
+                centerSub="2026"
+                microtext="Nodus · anote um gasto em três segundos"
+                tone="in"
+                animate
+                detail={0.7}
+              />
+            </div>
             <p className="text-center text-sm text-ink-2">Anote um gasto em três segundos, numa linha só.</p>
           </div>
 

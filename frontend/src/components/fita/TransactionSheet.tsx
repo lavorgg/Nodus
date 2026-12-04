@@ -32,6 +32,8 @@ interface Props {
   onClose: () => void;
   /** Depois de criar: id do 1º lançamento, para a fita destacar. */
   onCreated?: (id: string) => void;
+  /** Presente só quando a despesa aberta pode virar empréstimo "a receber" (v4.4). */
+  onMakeLoan?: (tx: Transaction) => void;
 }
 
 /**
@@ -96,7 +98,7 @@ function draftFromTx(tx: Transaction): Draft {
   };
 }
 
-export function TransactionSheet({ target, categories, cards, onClose, onCreated }: Props) {
+export function TransactionSheet({ target, categories, cards, onClose, onCreated, onMakeLoan }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const { create, update, remove } = useLedger();
   const { today, month, setMonth } = useMonth();
@@ -441,6 +443,16 @@ export function TransactionSheet({ target, categories, cards, onClose, onCreated
           {error ? (
             <p id="sheet-error" role="alert" className="rounded-lg bg-out-soft px-3 py-2 text-sm text-out">
               {error.message}
+            </p>
+          ) : null}
+
+          {tx && onMakeLoan ? (
+            <p className="rounded-xl bg-paper/70 px-3 py-2.5 text-[13px] leading-relaxed text-ink-2">
+              Emprestou esse dinheiro?{' '}
+              <button type="button" onClick={() => onMakeLoan(tx)} className="font-medium text-accent underline underline-offset-4">
+                Converter em a receber
+              </button>
+              <span className="text-ink-3"> · sai das despesas e fica fora do Disponível até voltar.</span>
             </p>
           ) : null}
 

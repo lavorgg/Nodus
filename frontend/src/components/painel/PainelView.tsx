@@ -7,6 +7,7 @@ import { useFilter } from '@/components/shell/FilterContext';
 import { useCategories, useOverview } from '@/hooks/use-data';
 import { monthLabel, relativeDay } from '@/lib/dates';
 import { filterQuery } from '@/lib/filters';
+import { headline } from '@/lib/headline';
 import { buildInsights } from '@/lib/insights';
 import { canJudgeComparison } from '@/lib/pace';
 import { formatBRL, formatPlain } from '@/lib/money';
@@ -36,7 +37,7 @@ function Tile({ label, value, sub, tone }: { label: string; value: string; sub?:
 
 function Hero({ overview }: { overview: Overview }) {
   const { totals, projection } = overview;
-  const result = totals.netCents >= 0 ? 'Sobra' : 'Déficit';
+  const top = headline(overview);
   return (
     <section className="card grid gap-0 overflow-hidden md:grid-cols-[320px_minmax(0,1fr)]">
       <div className="flex flex-col items-center justify-center gap-4 border-b border-rule p-6 md:border-r md:border-b-0">
@@ -49,21 +50,16 @@ function Hero({ overview }: { overview: Overview }) {
       <div className="flex flex-col">
         <div className="border-b border-rule p-6 md:p-7">
           <p className="eyebrow">
-            {result} {overview.isCurrentMonth ? 'até hoje' : `de ${monthLabel(overview.month)}`}
+            {top.projected || overview.isCurrentMonth ? top.label : `${top.label.split(' ')[0]} de ${monthLabel(overview.month)}`}
           </p>
-          <p className="mt-2 text-[3.4rem] leading-none font-semibold tracking-tight md:text-[4.2rem]">
-            {formatBRL(Math.abs(totals.netCents))}
-          </p>
+          <p className="mt-2 text-[3.4rem] leading-none font-semibold tracking-tight md:text-[4.2rem]">{formatBRL(top.cents)}</p>
           <p className="mt-3 text-[15px] text-ink-2">
-            {totals.savingsRate !== null && totals.savingsRate > 0
-              ? `${Math.round(totals.savingsRate * 100)}% do que entrou ficou.`
-              : totals.netCents < 0
-                ? 'Saiu mais do que entrou.'
-                : 'Nenhuma receita no mês.'}
+            {top.sub}
             {projection ? (
               <>
                 {' '}
-                Projeção do mês: <ProjectionSentence projection={projection} />
+                {top.projected ? '' : 'Projeção do mês: '}
+                <ProjectionSentence projection={projection} short={top.projected} />
                 {projection.lowConfidence ? ' Estimativa grosseira: pouco histórico.' : ''}
               </>
             ) : null}
@@ -102,14 +98,16 @@ function Hero({ overview }: { overview: Overview }) {
             value={formatPlain(overview.account.availableCents)}
             sub={
               overview.account.cardsOwedCents > 0
-                ? `em conta ${formatPlain(overview.account.balanceCents)} − faturas ${formatPlain(overview.account.cardsOwedCents)}`
-                : 'em conta, sem faturas a pagar'
+                ? `em conta ${formatPlain(overview.account.balanceCents)} − faturas ${formatPlain(overview.account.cardsOwedCents)}${
+                    overview.account.receivableCents ? ` · ${formatPlain(overview.account.receivableCents)} a receber, fora daqui` : ''
+                  }`
+                : `em conta, sem faturas a pagar${overview.account.receivableCents ? ` · ${formatPlain(overview.account.receivableCents)} a receber, fora daqui` : ''}`
             }
           />
           <Tile
             label="Dias sem gasto"
             value={`${totals.zeroSpendDays}`}
-            sub={`de ${overview.elapsedDays} dia${overview.elapsedDays === 1 ? '' : 's'} · ${totals.transactionCount} lançamentos`}
+            sub={`de ${overview.elapsedDays} dia${overview.elapsedDays === 1 ? '' : 's'} · ${totals.transactionCount} lançamento${totals.transactionCount === 1 ? '' : 's'}`}
           />
         </div>
       </div>

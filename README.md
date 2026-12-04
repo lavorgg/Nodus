@@ -35,6 +35,16 @@ Prefere campos? O botão **Novo lançamento** (ou a tecla `n`) abre um formulár
 
 ## 0. Atualizando de uma versão anterior (sem perder dados)
 
+### Para a v4.4 (empréstimos a receber)
+
+Uma migração nova (`20261205000000_emprestimos_a_receber`) que **só cria duas tabelas** (`loans` e `loan_repayments`). Nenhum lançamento existente muda: um empréstimo lançado antes como despesa continua despesa até você abrir o lançamento e clicar em **"Converter em a receber"**.
+
+- **Na Vercel:** o deploy de produção aplica a migração sozinho. No log, procure `Applying migration 20261205000000_emprestimos_a_receber`.
+- **Na sua máquina:** `iniciar-nodus.cmd` aplica sozinho (ou `npm run db:migrate` com o `db:local` ligado).
+- **Conferência (recomendada, uma vez):** `npm run db:check` no backend. A migração foi escrita à mão no formato do Prisma 7.10.1; deve terminar sem listar nenhuma alteração.
+- **Backup:** `db:export` passa a incluir `loans` e `loanRepayments`. Backups antigos continuam importando (contam como zero empréstimos).
+- A Política de Privacidade ganhou a revisão **2026-12-05.1** (lista os dados de empréstimos). Sem novo aceite obrigatório.
+
 ### Para a v4.3 (tema escuro)
 
 **Sem migração.** A Política de Privacidade ganhou a revisão **2026-11-24.2**: a tabela de cookies passa a listar o cookie de preferência `nodus_tema` e o filtro guardado na aba (`nodus:filtro`, que faltava desde a v4.2). Quem já tem conta vê o aviso de versão nova em Minha conta; não há novo aceite obrigatório.
@@ -365,6 +375,16 @@ O filtro fica guardado como o mês: na aba. Sobrevive ao F5 e à troca entre Pai
 - **No menu da conta (inclusive no celular):** Sistema, Claro ou Escuro. "Sistema" apaga a escolha.
 - **A escolha fica num cookie** (`nodus_tema`, 1 ano) que o servidor lê. A página já chega no tema certo, sem piscar claro antes.
 
+### Empréstimo a receber
+
+Emprestou R$ 50 a um amigo? Não é gasto: o dinheiro deve voltar.
+
+- **Registrar:** no resumo da Fita, **"+ Emprestei dinheiro"** (para quem, valor, data, como saiu da conta). Ou, se já lançou como despesa, abra o lançamento e clique em **"Converter em a receber"**: mesma data, valor, forma e observação; o saldo não muda.
+- **O que acontece:** sai da conta e **fica fora do Disponível até voltar**. Não entra em categorias, orçamentos, ritmo, filtros nem no "Saiu" do mês. Aparece em **A receber** (total e por pessoa) e na Fita como "Emprestei a …" (sem ser despesa).
+- **Devolveu?** Abra o empréstimo → **Recebi**. Pode ser parcial; o que voltou volta para a conta (não é receita).
+- **Não vai voltar?** **Não vai voltar → Virou gasto**: o que faltava vira uma despesa normal, na data e categoria escolhidas. A conta não perde de novo (o dinheiro já tinha saído). Dá para desfazer; apagar essa despesa também reabre o empréstimo.
+- **Só sai da conta:** compra no cartão e parcelamento não viram empréstimo.
+
 ### Cartão de crédito: como o dinheiro é contado
 
 São duas datas diferentes, e o Nodus guarda as duas:
@@ -547,6 +567,11 @@ Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo 
 
 Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projeto foi construído:
 
+- **v4.4 (empréstimos a receber + topo, Fita e login no celular):**
+  - **Backend: 11 testes novos** (`loans.test.ts`, Postgres real): sai da conta e do Disponível sem ser despesa; devolução parcial e limite do que falta; **5 devoluções simultâneas não passam do que falta** (linha travada com `SELECT … FOR UPDATE`); "virou gasto" com a conta perdendo uma vez só; apagar a despesa da baixa reabre; conversão do caso real (Pix de R$ 50 em "Outros") sem mudar o saldo; apagar em cascata; edição que não fica abaixo do devolvido; isolamento entre contas; validação; exportação LGPD. Suíte: 124.
+  - **Frontend: 8 testes novos** (`loans.test.ts`, `headline.test.ts`, com o caso real do dia 4). Suíte: 122. `tsc` e `next build` ok.
+  - **Chrome real, build de produção contra a API e um Postgres local:** converter a despesa do Kaynan → devolver R$ 20 → A receber 30,00, Fita com "Emprestei a Kaynan" e "Kaynan devolveu", saldo conferido na API (R$ 2.757,10); "+ Emprestei dinheiro" → "Não vai voltar" → despesa em Lazer, saldo conferido; tecla `2` com a folha aberta não troca de página; login em 375×812 com o botão "Entrar" visível e o aviso de cookies depois dele.
+  - **Topo:** antes do salário cair, mostra a projeção do mês em vez de "Déficit até hoje". **Fita:** programado (data depois de hoje) num bloco separado, depois do que já aconteceu. **Login no celular:** sem o selo grande.
 - **v4.3.1 (correções vistas no site em produção, 04/12/2026), sem migração e sem mudança na API:**
   - **Alertas de ritmo falsos no começo do mês:** no dia 4, uma assinatura (cobrança única) aparecia como "Assinaturas já usou 31% do orçamento com 13% do mês" e R$ 59 a mais que o mês passado como "▲ 88%" em vermelho. Regra única em `lib/pace.ts`: sem julgamento (cor, "acima do ritmo", "Atenção") antes do 7º dia do mês corrente, com diferença menor que R$ 50 ou com categoria de um lançamento só. Os números continuam na tela; "estourado" e "vai estourar" valem sempre.
   - **Projeção explicada:** "sobra de R$ 1.007" ao lado de "Disponível R$ 151" parecia erro. Agora diz quanto entra e quanto sai (a entrada conta o salário que ainda não caiu) e que não é o saldo em conta.
@@ -620,6 +645,7 @@ Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projet
 - **Tela de abertura do app instalado (PWA) continua clara:** o manifesto aceita uma cor só. A barra do sistema acompanha o tema.
 - **Cor de categoria fora da paleta** (criada por fora do app) aparece com o próprio hex no tema escuro, sem passo próprio.
 - **Sem lançamentos recorrentes** (aluguel todo dia 10). É o próximo recurso natural. Vai ser um recurso próprio (frequência), não uma forma de pagamento.
+- **Empréstimo:** sem lembrete de cobrança nem data combinada de devolução; não aceita empréstimo pelo cartão (pagar a compra de um amigo no cartão continua sendo despesa).
 - **Boleto e cheque pré-datado não têm "a pagar":** com data futura, entram como "programado" e contam como pagos quando a data chega, como qualquer lançamento futuro. Uma lista de contas a pagar (pago / em aberto) é um recurso à parte.
 - **Forma de pagamento só no formulário,** não no lançamento rápido: o `@` é dos cartões e aceita só o começo do nome (`@b` seria Bradesco ou boleto?).
 - **Filtros só de despesas.** Receitas não entram (são poucas e fáceis de achar no Painel). O filtro não vai para o endereço da página, então não dá para mandar um link já filtrado.

@@ -21,7 +21,7 @@ export const accountService = {
         createdAt: true,
         termsAcceptedAt: true,
         termsVersion: true,
-        _count: { select: { transactions: true, categories: true, cards: true, cardPayments: true } },
+        _count: { select: { transactions: true, categories: true, cards: true, cardPayments: true, loans: true } },
       },
     });
     if (!user) throw notFound('Usuário');
@@ -39,7 +39,7 @@ export const accountService = {
 
   /** Tudo o que o Nodus guarda sobre a pessoa, menos o hash da senha. */
   async export(userId: string) {
-    const [user, categories, cards, transactions, cardPayments] = await Promise.all([
+    const [user, categories, cards, transactions, cardPayments, loans, loanRepayments] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
         select: { id: true, name: true, email: true, createdAt: true, updatedAt: true, termsAcceptedAt: true, termsVersion: true },
@@ -48,6 +48,8 @@ export const accountService = {
       prisma.card.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       prisma.transaction.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
       prisma.cardPayment.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
+      prisma.loan.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
+      prisma.loanRepayment.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
     ]);
     if (!user) throw notFound('Usuário');
     const strip = <T extends { userId: string }>({ userId: _u, ...rest }: T) => rest;
@@ -57,12 +59,15 @@ export const accountService = {
       exportedAt: new Date().toISOString(),
       notes:
         'Valores em centavos (amountCents, budgetCents, limitCents). Datas de lançamento em AAAA-MM-DD. ' +
-        'paymentMethod: forma de pagamento quando saiu da conta (null = no cartão ou não informada). note: observação do lançamento.',
+        'paymentMethod: forma de pagamento quando saiu da conta (null = no cartão ou não informada). note: observação do lançamento. ' +
+        'loans: empréstimos a receber; loanRepayments: devoluções; writeOffTransactionId: despesa criada quando o empréstimo virou gasto.',
       user,
       categories: categories.map(strip),
       cards: cards.map(strip),
       transactions: transactions.map(strip),
       cardPayments: cardPayments.map(strip),
+      loans: loans.map(strip),
+      loanRepayments: loanRepayments.map(strip),
     };
   },
 
@@ -80,6 +85,8 @@ export const accountService = {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
     if (!user) throw notFound('Usuário');
     await prisma.$transaction([
+      prisma.loanRepayment.deleteMany({ where: { userId } }),
+      prisma.loan.deleteMany({ where: { userId } }),
       prisma.cardPayment.deleteMany({ where: { userId } }),
       prisma.transaction.deleteMany({ where: { userId } }),
       prisma.card.deleteMany({ where: { userId } }),

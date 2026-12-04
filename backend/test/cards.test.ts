@@ -49,6 +49,7 @@ describe('cartão de crédito', () => {
       cardsOwedCents: 40_000,
       availableCents: 460_000,
       futureInstallmentsCents: 0,
+      receivableCents: 0,
     });
     expect(o.categories.find((c: { name: string }) => c.name === 'Mercado').totalCents).toBe(40_000);
   });

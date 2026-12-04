@@ -6,16 +6,20 @@ import { FitaAside, MobileSummary } from '@/components/fita/FitaAside';
 import { QuickEntry } from '@/components/fita/QuickEntry';
 import { Tape } from '@/components/fita/Tape';
 import { TransactionSheet, type SheetTarget } from '@/components/fita/TransactionSheet';
+import { LoanDialog, type LoanTarget } from '@/components/loans/LoanDialog';
 import { useFilter } from '@/components/shell/FilterContext';
+import { useToast } from '@/components/shell/Toaster';
 import { useMonth } from '@/components/shell/MonthContext';
-import { useCards, useCategories, useMonthTransactions } from '@/hooks/use-data';
+import { useCards, useCategories, useLoans, useMonthTransactions, useRefreshLedger } from '@/hooks/use-data';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useLedger } from '@/hooks/use-ledger';
+import { api, ApiError } from '@/lib/api';
 import { monthLabel } from '@/lib/dates';
 import { fitaGroups, matchesFilter } from '@/lib/filters';
-import { formatPlain } from '@/lib/money';
+import { canBecomeLoan, loanMovesInMonth } from '@/lib/loans';
+import { formatBRL, formatPlain } from '@/lib/money';
 import type { Draft } from '@/lib/transaction-form';
-import type { Transaction } from '@/lib/types';
+import type { Loan, Transaction } from '@/lib/types';
 import { paint } from '@/lib/palette';
 
 export default function FitaPage() {
@@ -24,6 +28,10 @@ export default function FitaPage() {
   const { categories, byId } = useCategories();
   const { cards, byId: cardsById } = useCards();
   const { remove } = useLedger();
+  const { loans } = useLoans();
+  const refresh = useRefreshLedger();
+  const toast = useToast();
+  const [loanTarget, setLoanTarget] = useState<LoanTarget>(null);
 
   const [text, setText] = useState('');
   const { filter, active } = useFilter();
@@ -43,6 +51,24 @@ export default function FitaPage() {
   }, [highlightId]);
 
   const onOpen = useCallback((tx: Transaction) => setSheet({ mode: 'edit', tx }), []);
+  const onOpenLoan = useCallback((loanId: string) => setLoanTarget({ mode: 'manage', loanId }), []);
+  const onNewLoan = useCallback(() => setLoanTarget({ mode: 'create' }), []);
+  // "Foi empréstimo": a despesa já lançada vira "a receber" (o saldo não muda).
+  const onMakeLoan = useCallback(
+    async (tx: Transaction) => {
+      try {
+        const { loan } = await api<{ loan: Loan }>(`/loans/from-transaction/${tx.id}`, { method: 'POST' });
+        await refresh();
+        setSheet(null);
+        toast.show(`${formatBRL(loan.amountCents)} para ${loan.person} agora é a receber: saiu das despesas e do Disponível.`);
+        setLoanTarget({ mode: 'manage', loanId: loan.id });
+      } catch (err) {
+        toast.show(err instanceof ApiError ? err.message : 'Não foi possível converter em empréstimo.', { tone: 'error' });
+      }
+    },
+    [refresh, toast],
+  );
+  const loanMoves = useMemo(() => loanMovesInMonth(loans, month), [loans, month]);
   const onDelete = useCallback((tx: Transaction) => remove(tx), [remove]);
   const openForm = useCallback((draft: Partial<Draft> = {}) => setSheet({ mode: 'create', draft }), []);
   const onFormCreated = useCallback((id: string) => {
@@ -122,6 +148,8 @@ export default function FitaPage() {
               <Tape
                 transactions={visible}
                 payments={active ? [] : payments}
+                loanMoves={active ? [] : loanMoves}
+                onOpenLoan={onOpenLoan}
                 byId={byId}
                 cardsById={cardsById}
                 today={today}
@@ -136,7 +164,7 @@ export default function FitaPage() {
         </section>
       </div>
 
-      <FitaAside />
+      <FitaAside onOpenLoan={onOpenLoan} onNewLoan={onNewLoan} />
 
       <TransactionSheet
         target={sheet}
@@ -144,7 +172,10 @@ export default function FitaPage() {
         cards={cards}
         onClose={() => setSheet(null)}
         onCreated={onFormCreated}
+        onMakeLoan={sheet?.mode === 'edit' && canBecomeLoan(sheet.tx, loans, sheet.tx.id) ? onMakeLoan : undefined}
       />
+
+      <LoanDialog target={loanTarget} onClose={() => setLoanTarget(null)} />
     </div>
   );
 }

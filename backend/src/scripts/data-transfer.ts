@@ -28,9 +28,12 @@ interface Dump {
   cards: Row[];
   transactions: Row[];
   cardPayments: Row[];
+  // v4.4; backups anteriores não têm (contam como listas vazias).
+  loans?: Row[];
+  loanRepayments?: Row[];
 }
 
-const TABLES = ['users', 'categories', 'cards', 'transactions', 'cardPayments'] as const;
+const TABLES = ['users', 'categories', 'cards', 'transactions', 'cardPayments', 'loans', 'loanRepayments'] as const;
 type Table = (typeof TABLES)[number];
 
 const DATE_FIELDS = new Set(['createdAt', 'updatedAt', 'termsAcceptedAt']);
@@ -84,6 +87,8 @@ async function readSqlite(file: string): Promise<Dump> {
       cards: await all('cards'), // não existe antes da v3
       transactions: await all('transactions'),
       cardPayments: await all('card_payments'),
+      loans: [], // empréstimos não existiam no SQLite
+      loanRepayments: [],
     };
   } finally {
     client.close();
@@ -91,14 +96,27 @@ async function readSqlite(file: string): Promise<Dump> {
 }
 
 async function readPostgres(): Promise<Dump> {
-  const [users, categories, cards, transactions, cardPayments] = await Promise.all([
+  const [users, categories, cards, transactions, cardPayments, loans, loanRepayments] = await Promise.all([
     prisma.user.findMany({ orderBy: { createdAt: 'asc' } }),
     prisma.category.findMany(),
     prisma.card.findMany(),
     prisma.transaction.findMany(),
     prisma.cardPayment.findMany(),
+    prisma.loan.findMany(),
+    prisma.loanRepayment.findMany(),
   ]);
-  return { format: 'nodus-backup', version: 1, exportedAt: new Date().toISOString(), users, categories, cards, transactions, cardPayments };
+  return {
+    format: 'nodus-backup',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    users,
+    categories,
+    cards,
+    transactions,
+    cardPayments,
+    loans,
+    loanRepayments,
+  };
 }
 
 async function writePostgres(source: Dump, origin: string): Promise<void> {
@@ -110,7 +128,8 @@ async function writePostgres(source: Dump, origin: string): Promise<void> {
     );
   }
 
-  const data = Object.fromEntries(TABLES.map((t) => [t, source[t].map((r) => normalize(t, r))])) as Record<Table, Row[]>;
+  const rowsOf = (t: Table): Row[] => source[t] ?? [];
+  const data = Object.fromEntries(TABLES.map((t) => [t, rowsOf(t).map((r) => normalize(t, r))])) as Record<Table, Row[]>;
   // Lançamentos antigos (antes da v3) não têm colunas de cartão: o Prisma usa null.
   const chunk = <T>(rows: T[], size = 500) => Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, i * size + size));
 
@@ -121,6 +140,9 @@ async function writePostgres(source: Dump, origin: string): Promise<void> {
       for (const part of chunk(data.cards)) await tx.card.createMany({ data: part as never });
       for (const part of chunk(data.transactions)) await tx.transaction.createMany({ data: part as never });
       for (const part of chunk(data.cardPayments)) await tx.cardPayment.createMany({ data: part as never });
+      // Depois dos lançamentos: o empréstimo pode apontar para a despesa da baixa.
+      for (const part of chunk(data.loans)) await tx.loan.createMany({ data: part as never });
+      for (const part of chunk(data.loanRepayments)) await tx.loanRepayment.createMany({ data: part as never });
     },
     { timeout: 120_000, maxWait: 30_000 },
   );
@@ -130,12 +152,12 @@ async function writePostgres(source: Dump, origin: string): Promise<void> {
   const lines: string[] = [];
   let ok = true;
   for (const t of TABLES) {
-    const a = source[t].length;
-    const b = after[t].length;
-    const money = t === 'transactions' || t === 'cardPayments';
-    const sameSum = !money || sum(source[t]) === sum(after[t]);
+    const a = rowsOf(t).length;
+    const b = (after[t] ?? []).length;
+    const money = t === 'transactions' || t === 'cardPayments' || t === 'loans' || t === 'loanRepayments';
+    const sameSum = !money || sum(rowsOf(t)) === sum(after[t] ?? []);
     if (a !== b || !sameSum) ok = false;
-    lines.push(`  ${t.padEnd(13)} ${String(a).padStart(6)} → ${String(b).padStart(6)}${money ? `   soma ${sum(after[t])} centavos${sameSum ? '' : ' (DIFERENTE!)'}` : ''}`);
+    lines.push(`  ${t.padEnd(14)} ${String(a).padStart(6)} → ${String(b).padStart(6)}${money ? `   soma ${sum(after[t] ?? [])} centavos${sameSum ? '' : ' (DIFERENTE!)'}` : ''}`);
   }
   console.log(`[dados] origem: ${origin}\n${lines.join('\n')}`);
   if (!ok) throw new Error('A conferência falhou: quantidades ou somas diferentes. Nada deve ser usado até investigar.');

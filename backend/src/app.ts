@@ -11,6 +11,7 @@ import { accountRoutes } from './modules/account/account.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { cardsRoutes } from './modules/cards/cards.routes';
 import { categoriesRoutes } from './modules/categories/categories.routes';
+import { loansRoutes } from './modules/loans/loans.routes';
 import { overviewRoutes } from './modules/overview/overview.routes';
 import { transactionsRoutes } from './modules/transactions/transactions.routes';
 
@@ -73,6 +74,7 @@ export function createApp() {
   app.use('/api/categories', categoriesRoutes);
   app.use('/api/cards', cardsRoutes);
   app.use('/api/transactions', transactionsRoutes);
+  app.use('/api/loans', loansRoutes);
   app.use('/api/overview', overviewRoutes);
 
   app.use((_req, _res, next) => next(new AppError(404, 'Rota não encontrada.', 'ROUTE_NOT_FOUND')));
