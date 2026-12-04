@@ -47,6 +47,11 @@ export interface OverviewInput {
   cardPaymentsCents?: number;
   /** Parcelas de compras no cartão com data depois do fim de month. */
   futureInstallmentsCents?: number;
+  /**
+   * Empréstimos: o que falta receber até o fim do mês exibido (v4.4). Sai do
+   * saldo em conta e, portanto, do Disponível; não é despesa (ver loans.balance).
+   */
+  receivableCents?: number;
 }
 
 export interface FlowNode {
@@ -97,6 +102,7 @@ export interface Overview {
     cardsOwedCents: number; // compras no cartão ainda não pagas
     availableCents: number; // em conta − faturas a pagar
     futureInstallmentsCents: number; // parcelas que ainda vão cair em faturas futuras
+    receivableCents: number; // empréstimos a receber (já fora do em conta e do disponível)
   };
   projection: { expenseCents: number; incomeCents: number; netCents: number; lowConfidence: boolean } | null;
   pace: {
@@ -207,11 +213,15 @@ export function computeOverview(input: OverviewInput): Overview {
     else accountSigned += signed;
   }
   const paidToCards = input.cardPaymentsCents ?? 0;
+  // Empréstimo saiu da conta e ainda não voltou: não está em conta nem disponível
+  // até ser devolvido (decisão do Gabriel, 04/12/2026).
+  const lent = input.receivableCents ?? 0;
   const account = {
-    balanceCents: accountSigned - paidToCards,
+    balanceCents: accountSigned - paidToCards - lent,
     cardsOwedCents: Math.max(0, -cardSigned - paidToCards),
-    availableCents: accountSigned + cardSigned,
+    availableCents: accountSigned + cardSigned - lent,
     futureInstallmentsCents: input.futureInstallmentsCents ?? 0,
+    receivableCents: Math.max(0, lent),
   };
   // Mesmo número de antes: tudo que entrou − tudo que saiu (por competência).
   const balanceCents = account.availableCents;

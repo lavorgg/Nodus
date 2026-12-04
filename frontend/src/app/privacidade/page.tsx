@@ -38,7 +38,9 @@ export default function PrivacidadePage() {
         <li>
           <strong>Dados que você digita:</strong> lançamentos (valor, descrição, data, categoria, forma de pagamento e
           observação, quando você preenche), categorias e orçamentos, cartões (apelido, cor, dias de fechamento e
-          vencimento, limite) e pagamentos de fatura.
+          vencimento, limite), pagamentos de fatura e empréstimos a receber (o nome ou apelido que você der a quem recebeu,
+          valor, datas, devoluções e observação). O nome de quem recebeu um empréstimo é dado de outra pessoa: anote só o
+          que você precisa para lembrar quem deve.
         </li>
         <li>
           <strong>Registro do aceite:</strong> data e versão dos Termos e desta Política que você aceitou.

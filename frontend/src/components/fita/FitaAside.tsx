@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { PayDialog, type PayTarget } from '@/components/cartoes/PayDialog';
+import { LoansBlock } from '@/components/loans/LoansBlock';
 import { MonthSeal } from '@/components/seal/MonthSeal';
 import { useCards, useOverview } from '@/hooks/use-data';
 import { formatDateBR } from '@/lib/dates';
+import { headline } from '@/lib/headline';
 import { formatBRL, formatPlain } from '@/lib/money';
 import type { Overview } from '@/lib/types';
 import { canJudgeBudgetPace, canJudgeComparison } from '@/lib/pace';
@@ -39,6 +41,11 @@ function AccountBlock({ overview }: { overview: Overview }) {
           <dd className={`font-mono ${account.availableCents < 0 ? 'text-out' : ''}`}>{formatPlain(account.availableCents)}</dd>
         </div>
       </dl>
+      {account.receivableCents ? (
+        <p className="pt-2.5 text-[11px] text-ink-3">
+          Fora do disponível: {formatBRL(account.receivableCents)} emprestados, a receber.
+        </p>
+      ) : null}
       {account.futureInstallmentsCents > 0 ? (
         <p className="pt-2.5 text-[11px] text-ink-3">
           + {formatBRL(account.futureInstallmentsCents)} em parcelas futuras, nas próximas faturas.
@@ -123,8 +130,17 @@ type Projection = NonNullable<Overview['projection']>;
  * de onde vêm as entradas, "sobra de R$ 1.007" ao lado de "Disponível R$ 151"
  * parece erro: a diferença é o salário que ainda não caiu.
  */
-export function ProjectionSentence({ projection }: { projection: Projection }) {
+export function ProjectionSentence({ projection, short = false }: { projection: Projection; short?: boolean }) {
   const ok = projection.netCents >= 0;
+  // short: o resultado já está em destaque logo acima; não repete.
+  if (short) {
+    return (
+      <>
+        Entram <span className="font-mono text-ink">~{formatBRL(projection.incomeCents)}</span> e saem{' '}
+        <span className="font-mono text-ink">~{formatBRL(projection.expenseCents)}</span>.
+      </>
+    );
+  }
   return (
     <>
       Entram <span className="font-mono text-ink">~{formatBRL(projection.incomeCents)}</span> e saem{' '}
@@ -238,7 +254,7 @@ export function Meter({
   );
 }
 
-export function FitaAside() {
+export function FitaAside({ onOpenLoan, onNewLoan }: { onOpenLoan: (loanId: string) => void; onNewLoan: () => void }) {
   const { overview, stale } = useOverview();
 
   if (!overview) {
@@ -246,6 +262,7 @@ export function FitaAside() {
   }
 
   const { totals, projection } = overview;
+  const top = headline(overview);
   const expected = overview.isCurrentMonth ? overview.elapsedDays / overview.daysInMonth : null;
   const budgets = overview.categories
     .filter((c) => c.kind === 'EXPENSE' && c.budgetCents)
@@ -260,17 +277,9 @@ export function FitaAside() {
       </div>
 
       <div className="text-center">
-        <p className="eyebrow">
-          {totals.netCents >= 0 ? 'Sobra' : 'Déficit'} {overview.isCurrentMonth ? 'até hoje' : 'do mês'}
-        </p>
-        <p className="mt-1 text-[2.6rem] leading-none font-semibold tracking-tight">{formatBRL(Math.abs(totals.netCents))}</p>
-        <p className="mt-2 text-sm text-ink-2">
-          {totals.savingsRate !== null && totals.savingsRate > 0
-            ? `${Math.round(totals.savingsRate * 100)}% do que entrou ficou`
-            : totals.netCents < 0
-              ? 'saiu mais do que entrou'
-              : 'nenhuma receita ainda'}
-        </p>
+        <p className="eyebrow">{top.label}</p>
+        <p className="mt-1 text-[2.6rem] leading-none font-semibold tracking-tight">{formatBRL(top.cents)}</p>
+        <p className="mt-2 text-sm text-ink-2">{top.sub}</p>
       </div>
 
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule">
@@ -307,11 +316,13 @@ export function FitaAside() {
 
       <AccountBlock overview={overview} />
 
+      <LoansBlock onOpen={onOpenLoan} onNew={onNewLoan} />
+
       {projection ? (
         <div className="rounded-xl bg-paper/70 p-3 text-sm">
           <p className="eyebrow">Projeção para o fim do mês</p>
           <p className="mt-1.5 text-ink-2">
-            <ProjectionSentence projection={projection} />
+            <ProjectionSentence projection={projection} short={top.projected} />
           </p>
           <p className="mt-1 text-[11px] text-ink-3">
             <ProjectionBasis projection={projection} />
@@ -365,11 +376,15 @@ export function MobileSummary() {
   const { overview } = useOverview();
   if (!overview) return null;
   const { totals } = overview;
+  const top = headline(overview);
   return (
     <div className="card grid grid-cols-3 divide-x divide-rule-2 py-3 text-center lg:hidden">
       <div>
-        <p className="eyebrow">{totals.netCents >= 0 ? 'Sobra' : 'Déficit'}</p>
-        <p className="mt-1 font-mono text-[15px] font-semibold">{formatPlain(Math.abs(totals.netCents))}</p>
+        <p className="eyebrow">{top.projected ? 'Projeção' : totals.netCents >= 0 ? 'Sobra' : 'Déficit'}</p>
+        <p className="mt-1 font-mono text-[15px] font-semibold">
+          {top.projected && (overview.projection?.netCents ?? 0) < 0 ? '− ' : ''}
+          {formatPlain(top.cents)}
+        </p>
       </div>
       <div>
         <p className="eyebrow">Entrou</p>

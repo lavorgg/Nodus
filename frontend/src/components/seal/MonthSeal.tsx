@@ -22,7 +22,7 @@ export function MonthSeal({ overview, size, animate = false }: { overview: Overv
   );
 
   const result = totals.netCents >= 0 ? `sobra ${formatBRL(totals.netCents)}` : `déficit ${formatBRL(-totals.netCents)}`;
-  const microtext = `Nodus · ${monthName(month)} de ${month.slice(0, 4)} · ${result} · ${totals.transactionCount} lançamentos`;
+  const microtext = `Nodus · ${monthName(month)} de ${month.slice(0, 4)} · ${result} · ${totals.transactionCount} lançamento${totals.transactionCount === 1 ? '' : 's'}`;
 
   return (
     <Seal

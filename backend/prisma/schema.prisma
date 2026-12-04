@@ -57,6 +57,21 @@
 //      lançamento rápido ("uber" → Transporte), e um texto longo ali quebraria
 //      o reconhecimento. Numa compra parcelada, a observação é da COMPRA: igual
 //      em todas as parcelas (criar e editar gravam no grupo inteiro).
+//
+// 9. Empréstimo "a receber" (v4.4): dinheiro que SAIU DA CONTA mas não é gasto.
+//    Fica fora de Transaction de propósito: assim não entra em categorias,
+//    orçamentos, ritmo, filtros, projeção nem "Saiu" — nada disso precisa saber
+//    que empréstimo existe. O único efeito é no saldo em conta:
+//      em conta −= valor − devolvido − baixado   (o que ainda falta receber)
+//    e por isso o "Disponível" já fica sem ele (decisão do Gabriel, 04/12:
+//    só conta quando voltar). "A receber" aparece à parte, sem somar.
+//    - LoanRepayment: cada devolução (parcial ou total) volta para a conta.
+//    - "Virou gasto": o que faltava vira uma despesa NORMAL (Transaction) na
+//      data e categoria escolhidas, ligada por writeOffTransactionId. A partir
+//      daí ela conta em categorias e no mês. Somando os dois lados, a conta
+//      perde exatamente valor − devolvido, uma vez só. Apagar essa despesa
+//      reabre o empréstimo (SET NULL); apagar o empréstimo apaga a despesa.
+//    - Só sai da conta (sem cartão), como a forma de pagamento.
 
 generator client {
   provider     = "prisma-client"
@@ -86,6 +101,8 @@ model User {
   transactions Transaction[]
   cards        Card[]
   cardPayments CardPayment[]
+  loans          Loan[]
+  loanRepayments LoanRepayment[]
 
   @@map("users")
 }
@@ -132,6 +149,7 @@ model Transaction {
   updatedAt DateTime @updatedAt
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  writeOffOf Loan?  @relation("LoanWriteOff")
   // NoAction (não Restrict): no Postgres, RESTRICT é checado na hora e quebraria
   // o DELETE em cascata de um usuário (categorias e lançamentos somem no mesmo
   // comando, em ordem indefinida). NO ACTION confere no fim do comando: apagar
@@ -180,6 +198,45 @@ model CardPayment {
   @@index([userId, date])
   @@index([cardId, statement])
   @@map("card_payments")
+}
+
+model Loan {
+  id            String  @id @default(uuid())
+  userId        String
+  person        String // para quem (ex.: "Kaynan")
+  amountCents   Int // quanto saiu da conta
+  date          String // "YYYY-MM-DD" em que saiu
+  paymentMethod String? // mesmas formas da Transaction (decisão 8)
+  note          String?
+
+  // "Virou gasto": despesa criada com o que faltava receber.
+  writeOffTransactionId String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  writeOffTransaction Transaction?    @relation("LoanWriteOff", fields: [writeOffTransactionId], references: [id], onDelete: SetNull)
+  repayments          LoanRepayment[]
+
+  @@index([userId, date])
+  @@map("loans")
+}
+
+model LoanRepayment {
+  id          String   @id @default(uuid())
+  userId      String
+  loanId      String
+  amountCents Int
+  date        String // "YYYY-MM-DD" em que voltou para a conta
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loan Loan @relation(fields: [loanId], references: [id], onDelete: Cascade)
+
+  @@index([loanId])
+  @@index([userId, date])
+  @@map("loan_repayments")
 }
 
 model LoginThrottle {

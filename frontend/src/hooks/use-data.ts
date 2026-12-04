@@ -6,13 +6,14 @@ import { useFilter } from '@/components/shell/FilterContext';
 import { useMonth } from '@/components/shell/MonthContext';
 import { filterQuery } from '@/lib/filters';
 import { buildMemoryIndex } from '@/lib/quick-entry';
-import type { Card, CardPayment, Category, MemoryEntry, Overview, Transaction, User } from '@/lib/types';
+import type { Card, CardPayment, Category, Loan, MemoryEntry, Overview, Transaction, User } from '@/lib/types';
 
 export const keys = {
   me: '/auth/me',
   categories: '/categories',
   cards: (today: string) => `/cards?today=${today}`,
   memory: '/transactions/memory',
+  loans: '/loans',
   month: (month: string) => `/transactions?month=${month}`,
   overview: (month: string, today: string, filter = '') => `/overview?month=${month}&today=${today}${filter}`,
 };
@@ -35,6 +36,13 @@ export function useCards() {
   const cards = useMemo(() => data?.cards ?? [], [data]);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   return { cards, byId, isLoading, error };
+}
+
+/** Todos os empréstimos (são poucos). Erro = API antiga sem a rota: a tela só esconde o bloco. */
+export function useLoans() {
+  const { data, error, isLoading } = useSWR<{ loans: Loan[] }>(keys.loans);
+  const loans = useMemo(() => data?.loans ?? [], [data]);
+  return { loans, error, isLoading, ready: !!data };
 }
 
 export function useMemoryIndex() {
@@ -72,6 +80,7 @@ export function useRefreshLedger() {
           (key.startsWith('/overview') ||
             key.startsWith('/transactions') ||
             key.startsWith('/cards') ||
+            key.startsWith('/loans') ||
             key === keys.categories),
       ),
     [mutate],
