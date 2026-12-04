@@ -2,6 +2,7 @@
 
 import { useMonth } from '@/components/shell/MonthContext';
 import { budgetStatus } from '@/components/fita/FitaAside';
+import { canJudgeBudgetPace } from '@/lib/pace';
 import { formatBRL, formatPlain } from '@/lib/money';
 import type { Overview } from '@/lib/types';
 import { ChartCard, LegendKey } from './ChartCard';
@@ -54,7 +55,7 @@ export function CategoryBars({ overview }: { overview: Overview }) {
       ) : (
         <ul className="space-y-3.5">
           {rows.map((r) => {
-            const st = r.budgetCents ? budgetStatus(r.totalCents, r.budgetCents, expected, r.scheduledCents) : null;
+            const st = r.budgetCents ? budgetStatus(r.totalCents, r.budgetCents, expected, r.scheduledCents, canJudgeBudgetPace(overview, r.count)) : null;
             return (
               <li key={r.id}>
                 <div className="mb-1.5 flex items-baseline gap-2 text-[13px]">

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { budgetStatus, Meter } from '@/components/fita/FitaAside';
+import { canJudgeBudgetPace } from '@/lib/pace';
 import { useMonth } from '@/components/shell/MonthContext';
 import { useToast } from '@/components/shell/Toaster';
 import { keys, useCategories, useOverview, useRefreshLedger } from '@/hooks/use-data';
@@ -115,12 +116,14 @@ function Row({
   spent,
   scheduled,
   expected,
+  judgePace,
 }: {
   c: Category;
   siblings: Category[];
   spent: number;
   scheduled: number;
   expected: number | null;
+  judgePace: boolean;
 }) {
   const actions = useCategoryActions();
   const [name, setName] = useState(c.name);
@@ -141,7 +144,7 @@ function Row({
     if (cents !== c.budgetCents) void actions.patch(c.id, { budgetCents: cents });
   };
   const enter = (e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && e.currentTarget.blur();
-  const st = c.budgetCents ? budgetStatus(spent, c.budgetCents, expected, scheduled) : null;
+  const st = c.budgetCents ? budgetStatus(spent, c.budgetCents, expected, scheduled, judgePace) : null;
 
   const action =
     c.transactionCount === 0 ? (
@@ -313,6 +316,7 @@ export default function CategoriasPage() {
 
   const spentById = useMemo(() => new Map((overview?.categories ?? []).map((c) => [c.id, c.totalCents])), [overview]);
   const scheduledById = useMemo(() => new Map((overview?.categories ?? []).map((c) => [c.id, c.scheduledCents])), [overview]);
+  const countById = useMemo(() => new Map((overview?.categories ?? []).map((c) => [c.id, c.count])), [overview]);
   const expected = isCurrent && overview ? overview.elapsedDays / overview.daysInMonth : null;
   const groups: [Kind, string, string][] = [
     ['EXPENSE', 'Despesas', `Gasto em ${monthLabel(month)} e orçamento mensal`],
@@ -352,6 +356,7 @@ export default function CategoriasPage() {
                   spent={spentById.get(c.id) ?? 0}
                   scheduled={scheduledById.get(c.id) ?? 0}
                   expected={expected}
+                  judgePace={!!overview && canJudgeBudgetPace(overview, countById.get(c.id) ?? 0)}
                 />
               ))}
             </ul>

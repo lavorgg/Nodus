@@ -13,6 +13,10 @@ const KEY = 'nodus:cookie-notice';
  * terceiros, aí sim isto precisa virar consentimento prévio com opção real
  * de recusa (e o script só carrega depois do "sim").
  *
+ * No celular fica NO FLUXO da página, depois do conteúdo: fixo no rodapé ele
+ * cobria o botão "Entrar" numa tela de 375×812. Em telas maiores há espaço e
+ * ele volta a flutuar no canto.
+ *
  * Começa escondido e só aparece depois de ler o localStorage, para não piscar
  * para quem já dispensou (e não divergir do HTML do servidor).
  */
@@ -41,7 +45,7 @@ export function CookieNotice() {
   return (
     <section
       aria-label="Aviso sobre cookies"
-      className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-xl flex-col gap-3 rounded-xl border border-rule bg-sheet px-4 py-3 text-sm text-ink shadow-lg sm:flex-row sm:items-center"
+      className="mx-3 mt-6 mb-3 flex flex-col gap-3 rounded-xl border border-rule bg-sheet px-4 py-3 text-sm text-ink sm:fixed sm:inset-x-3 sm:bottom-3 sm:z-40 sm:mx-auto sm:mt-0 sm:max-w-xl sm:flex-row sm:items-center sm:shadow-lg"
     >
       <p className="flex-1 leading-relaxed text-ink-2">
         Usamos <strong className="text-ink">apenas um cookie essencial</strong>, para manter você conectado (e um de

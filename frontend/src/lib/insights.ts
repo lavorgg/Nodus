@@ -5,6 +5,7 @@
  */
 import { WEEKDAYS_LONG } from './dates';
 import { formatBRL } from './money';
+import { canJudgeBudgetPace, canJudgeComparison } from './pace';
 import type { Overview } from './types';
 
 export interface Insight {
@@ -24,7 +25,14 @@ export function buildInsights(o: Overview): Insight[] {
   const before = totals.previousToDate.expenseCents;
   if (before > 0 && totals.expenseCents > 0) {
     const diff = (totals.expenseCents - before) / before;
-    if (Math.abs(diff) >= 0.05) {
+    if (!canJudgeComparison(o, totals.expenseCents, before)) {
+      // Cedo demais ou diferença irrisória: informa sem alarmar (ver lib/pace).
+      out.push({
+        id: 'pace',
+        tone: 'neutral',
+        text: `Até agora, ${formatBRL(totals.expenseCents)} de despesas, contra ${formatBRL(before)} ${label}.`,
+      });
+    } else if (Math.abs(diff) >= 0.05) {
       out.push({
         id: 'pace',
         tone: diff < 0 ? 'good' : 'bad',
@@ -40,7 +48,10 @@ export function buildInsights(o: Overview): Insight[] {
   const budgets = o.categories.filter((c) => c.kind === 'EXPENSE' && c.budgetCents);
   const blown = budgets.filter((c) => c.totalCents > (c.budgetCents ?? 0));
   const risky = budgets.filter(
-    (c) => c.totalCents <= (c.budgetCents ?? 0) && o.isCurrentMonth && c.totalCents / (c.budgetCents ?? 1) > expected + 0.15,
+    (c) =>
+      c.totalCents <= (c.budgetCents ?? 0) &&
+      canJudgeBudgetPace(o, c.count) &&
+      c.totalCents / (c.budgetCents ?? 1) > expected + 0.15,
   );
   if (blown.length > 0) {
     const worst = blown.sort((a, b) => b.totalCents / (b.budgetCents ?? 1) - a.totalCents / (a.budgetCents ?? 1))[0]!;
@@ -65,7 +76,7 @@ export function buildInsights(o: Overview): Insight[] {
       tone: 'bad',
       text: `${r.name} já usou ${pct(r.totalCents / (r.budgetCents ?? 1))} do orçamento com ${pct(expected)} do mês decorrido.`,
     });
-  } else if (budgets.length > 0) {
+  } else if (budgets.length > 0 && (!o.isCurrentMonth || canJudgeBudgetPace(o))) {
     out.push({ id: 'budget', tone: 'good', text: `Todos os ${budgets.length} orçamentos estão dentro do ritmo.` });
   }
 

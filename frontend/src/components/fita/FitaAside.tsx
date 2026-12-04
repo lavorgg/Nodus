@@ -8,6 +8,7 @@ import { useCards, useOverview } from '@/hooks/use-data';
 import { formatDateBR } from '@/lib/dates';
 import { formatBRL, formatPlain } from '@/lib/money';
 import type { Overview } from '@/lib/types';
+import { canJudgeBudgetPace, canJudgeComparison } from '@/lib/pace';
 import { INK, paint, PREV, RULE, SHEET } from '@/lib/palette';
 
 /**
@@ -91,11 +92,14 @@ export function Delta({
   before,
   goodWhenUp,
   label,
+  judge = true,
 }: {
   now: number;
   before: number;
   goodWhenUp: boolean;
   label: string;
+  /** false = mostra a variação sem cor de alerta/bom (cedo demais ou diferença irrisória; ver lib/pace). */
+  judge?: boolean;
 }) {
   if (before <= 0) return <span className="text-ink-3">sem base de comparação</span>;
   const pct = Math.round(((now - before) / before) * 100);
@@ -104,11 +108,38 @@ export function Delta({
   const good = up === goodWhenUp;
   return (
     <span>
-      <span className={good ? 'text-in' : 'text-out'}>
+      <span className={judge ? (good ? 'text-in' : 'text-out') : 'text-ink-2'}>
         {up ? '▲' : '▼'} {Math.abs(pct)}%
       </span>{' '}
       <span className="text-ink-3">{label}</span>
     </span>
+  );
+}
+
+type Projection = NonNullable<Overview['projection']>;
+
+/**
+ * Projeção do RESULTADO do mês (entra − sai), não do saldo em conta. Sem dizer
+ * de onde vêm as entradas, "sobra de R$ 1.007" ao lado de "Disponível R$ 151"
+ * parece erro: a diferença é o salário que ainda não caiu.
+ */
+export function ProjectionSentence({ projection }: { projection: Projection }) {
+  const ok = projection.netCents >= 0;
+  return (
+    <>
+      Entram <span className="font-mono text-ink">~{formatBRL(projection.incomeCents)}</span> e saem{' '}
+      <span className="font-mono text-ink">~{formatBRL(projection.expenseCents)}</span>: {ok ? 'sobram' : 'faltam'}{' '}
+      <span className={`font-mono ${ok ? 'text-in' : 'text-out'}`}>{formatBRL(Math.abs(projection.netCents))}</span> no mês.
+    </>
+  );
+}
+
+export function ProjectionBasis({ projection }: { projection: Projection }) {
+  return (
+    <>
+      {projection.lowConfidence ? 'Pouco histórico: estimativa grosseira. ' : 'Pelo padrão dos seus últimos 3 meses. '}
+      Conta o que costuma entrar até o fim do mês; não é o saldo em conta (esse é o Disponível).
+    </>
   );
 }
 
@@ -157,12 +188,13 @@ function MiniPace({ overview }: { overview: Overview }) {
  * ritmo esperado NÃO ganha outra cor — ganha um rótulo escrito (ver budgetStatus):
  * estado nunca é comunicado só por cor, e cores de categoria não viram alerta.
  */
-export function budgetStatus(spent: number, budget: number, expected: number | null, scheduled = 0) {
+export function budgetStatus(spent: number, budget: number, expected: number | null, scheduled = 0, judgePace = true) {
   const ratio = spent / budget;
   if (ratio > 1) return { ratio, label: 'estourado', tone: 'text-out' };
   // Parcelas já programadas para este mês vão passar do limite.
   if (spent + scheduled > budget) return { ratio, label: 'vai estourar', tone: 'text-out' };
-  if (expected !== null && ratio > expected + 0.1) return { ratio, label: 'acima do ritmo', tone: 'text-ink' };
+  // "Acima do ritmo" só quando há ritmo para julgar (ver lib/pace): estourado/vai estourar valem sempre.
+  if (judgePace && expected !== null && ratio > expected + 0.1) return { ratio, label: 'acima do ritmo', tone: 'text-ink' };
   return { ratio, label: null, tone: '' };
 }
 
@@ -246,7 +278,13 @@ export function FitaAside() {
           <dt className="eyebrow">Entrou</dt>
           <dd className="mt-1 font-mono text-[15px] text-in">+ {formatPlain(totals.incomeCents)}</dd>
           <dd className="mt-0.5 text-[11px]">
-            <Delta now={totals.incomeCents} before={totals.previousToDate.incomeCents} goodWhenUp label={compareLabel(overview)} />
+            <Delta
+              now={totals.incomeCents}
+              before={totals.previousToDate.incomeCents}
+              goodWhenUp
+              label={compareLabel(overview)}
+              judge={canJudgeComparison(overview, totals.incomeCents, totals.previousToDate.incomeCents)}
+            />
           </dd>
         </div>
         <div className="bg-sheet p-3">
@@ -258,6 +296,7 @@ export function FitaAside() {
               before={totals.previousToDate.expenseCents}
               goodWhenUp={false}
               label={compareLabel(overview)}
+              judge={canJudgeComparison(overview, totals.expenseCents, totals.previousToDate.expenseCents)}
             />
           </dd>
           {totals.scheduled.expenseCents > 0 ? (
@@ -272,12 +311,10 @@ export function FitaAside() {
         <div className="rounded-xl bg-paper/70 p-3 text-sm">
           <p className="eyebrow">Projeção para o fim do mês</p>
           <p className="mt-1.5 text-ink-2">
-            Saída de <span className="font-mono text-ink">{formatBRL(projection.expenseCents)}</span>,{' '}
-            {projection.netCents >= 0 ? 'sobrando' : 'faltando'}{' '}
-            <span className={`font-mono ${projection.netCents >= 0 ? 'text-in' : 'text-out'}`}>{formatBRL(Math.abs(projection.netCents))}</span>.
+            <ProjectionSentence projection={projection} />
           </p>
           <p className="mt-1 text-[11px] text-ink-3">
-            {projection.lowConfidence ? 'Pouco histórico: estimativa grosseira.' : 'Segue o seu calendário dos últimos 3 meses.'}
+            <ProjectionBasis projection={projection} />
           </p>
         </div>
       ) : null}
@@ -298,7 +335,7 @@ export function FitaAside() {
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: paint(b.color) }} />
                     <span className="truncate">{b.name}</span>
                     {(() => {
-                      const st = budgetStatus(b.totalCents, b.budgetCents ?? 1, expected, b.scheduledCents);
+                      const st = budgetStatus(b.totalCents, b.budgetCents ?? 1, expected, b.scheduledCents, canJudgeBudgetPace(overview, b.count));
                       return st.label ? <span className={`shrink-0 text-[11px] font-semibold ${st.tone}`}>· {st.label}</span> : null;
                     })()}
                   </span>

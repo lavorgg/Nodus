@@ -51,10 +51,8 @@ export default function FitaPage() {
   }, []);
 
   useHotkeys({
-    // Com uma folha ou a ajuda aberta, "n" não troca o que está na tela (perderia a edição).
-    n: () => {
-      if (!document.querySelector('dialog[open]')) openForm();
-    },
+    // Com uma folha ou a ajuda aberta o useHotkeys já ignora a tecla (perderia a edição).
+    n: () => openForm(),
   });
 
   const list = useMemo(() => transactions ?? [], [transactions]);

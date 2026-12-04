@@ -547,6 +547,12 @@ Erros têm sempre o formato `{ error, code, fields? }`. A interface decide pelo 
 
 Nada aqui foi só "declarado pronto". Validado de fato no ambiente onde o projeto foi construído:
 
+- **v4.3.1 (correções vistas no site em produção, 04/12/2026), sem migração e sem mudança na API:**
+  - **Alertas de ritmo falsos no começo do mês:** no dia 4, uma assinatura (cobrança única) aparecia como "Assinaturas já usou 31% do orçamento com 13% do mês" e R$ 59 a mais que o mês passado como "▲ 88%" em vermelho. Regra única em `lib/pace.ts`: sem julgamento (cor, "acima do ritmo", "Atenção") antes do 7º dia do mês corrente, com diferença menor que R$ 50 ou com categoria de um lançamento só. Os números continuam na tela; "estourado" e "vai estourar" valem sempre.
+  - **Projeção explicada:** "sobra de R$ 1.007" ao lado de "Disponível R$ 151" parecia erro. Agora diz quanto entra e quanto sai (a entrada conta o salário que ainda não caiu) e que não é o saldo em conta.
+  - **Aviso de cookies no celular** ficava por cima do botão "Entrar": em telas estreitas ele vai para o fim da página.
+  - **Atalhos globais** (`1`–`4`, `[`, `]`, `t`, `/`, `?`) não disparam com uma folha aberta (antes só o `n` era protegido).
+  - **10 testes novos** (`pace.test.ts` e o caso real do dia 4 em `insights.test.ts`); suíte do frontend com 114 testes, `tsc` e `next build` passando.
 - **v4.3 (tema escuro):**
   - **Cores conferidas por script:** paleta de categorias escura pelo validador do método de dataviz; contrastes WCAG de 21 pares de texto e fundo nos dois temas; escala do calendário. Viraram **7 testes de guarda** que leem o próprio CSS, mais 2 de cookie.
   - **Chrome real, build de produção, 16 fluxos:**
