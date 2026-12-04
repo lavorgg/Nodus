@@ -2,12 +2,13 @@
 
 import { FilterBar } from '@/components/filters/FilterBar';
 import { MonthSeal } from '@/components/seal/MonthSeal';
-import { compareLabel, Delta } from '@/components/fita/FitaAside';
+import { compareLabel, Delta, ProjectionSentence } from '@/components/fita/FitaAside';
 import { useFilter } from '@/components/shell/FilterContext';
 import { useCategories, useOverview } from '@/hooks/use-data';
 import { monthLabel, relativeDay } from '@/lib/dates';
 import { filterQuery } from '@/lib/filters';
 import { buildInsights } from '@/lib/insights';
+import { canJudgeComparison } from '@/lib/pace';
 import { formatBRL, formatPlain } from '@/lib/money';
 import type { Overview } from '@/lib/types';
 import { CalendarHeatmap } from './CalendarHeatmap';
@@ -62,9 +63,8 @@ function Hero({ overview }: { overview: Overview }) {
             {projection ? (
               <>
                 {' '}
-                Projeção para o fim do mês: {projection.netCents >= 0 ? 'sobra de' : 'déficit de'}{' '}
-                <span className="font-semibold text-ink">{formatBRL(Math.abs(projection.netCents))}</span>
-                {projection.lowConfidence ? ' (pouco histórico)' : ''}.
+                Projeção do mês: <ProjectionSentence projection={projection} />
+                {projection.lowConfidence ? ' Estimativa grosseira: pouco histórico.' : ''}
               </>
             ) : null}
           </p>
@@ -74,12 +74,28 @@ function Hero({ overview }: { overview: Overview }) {
             label="Entrou"
             value={formatPlain(totals.incomeCents)}
             tone="in"
-            sub={<Delta now={totals.incomeCents} before={totals.previousToDate.incomeCents} goodWhenUp label={compareLabel(overview)} />}
+            sub={
+              <Delta
+                now={totals.incomeCents}
+                before={totals.previousToDate.incomeCents}
+                goodWhenUp
+                label={compareLabel(overview)}
+                judge={canJudgeComparison(overview, totals.incomeCents, totals.previousToDate.incomeCents)}
+              />
+            }
           />
           <Tile
             label="Saiu"
             value={formatPlain(totals.expenseCents)}
-            sub={<Delta now={totals.expenseCents} before={totals.previousToDate.expenseCents} goodWhenUp={false} label={compareLabel(overview)} />}
+            sub={
+              <Delta
+                now={totals.expenseCents}
+                before={totals.previousToDate.expenseCents}
+                goodWhenUp={false}
+                label={compareLabel(overview)}
+                judge={canJudgeComparison(overview, totals.expenseCents, totals.previousToDate.expenseCents)}
+              />
+            }
           />
           <Tile
             label="Disponível"

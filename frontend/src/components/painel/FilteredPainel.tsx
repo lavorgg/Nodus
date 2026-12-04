@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { budgetStatus } from '@/components/fita/FitaAside';
+import { canJudgeComparison, canJudgeBudgetPace } from '@/lib/pace';
 import { useMonth } from '@/components/shell/MonthContext';
 import { useCategories } from '@/hooks/use-data';
 import { formatDateBR, monthLabel, monthShort, relativeDay, WEEKDAYS_LONG, WEEKDAYS_SHORT } from '@/lib/dates';
@@ -43,7 +44,7 @@ function GroupsSummary({ overview, filtered, colors }: Props) {
       {/* auto-fit: 2 categorias = 2 colunas, sem coluna vazia sobrando. */}
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-px bg-rule">
         {filtered.groups.map((g) => {
-          const st = g.budgetCents ? budgetStatus(g.totalCents, g.budgetCents, expected, g.scheduledCents) : null;
+          const st = g.budgetCents ? budgetStatus(g.totalCents, g.budgetCents, expected, g.scheduledCents, canJudgeBudgetPace(overview, g.count)) : null;
           const before = g.previousToDateCents;
           const pct = before && before > 0 ? Math.round(((g.totalCents - before) / before) * 100) : null;
           return (
@@ -63,7 +64,7 @@ function GroupsSummary({ overview, filtered, colors }: Props) {
                     <span className="text-ink-3">estável {vs}</span>
                   ) : (
                     <span>
-                      <span className={pct > 0 ? 'text-out' : 'text-in'}>
+                      <span className={canJudgeComparison(overview, g.totalCents, before ?? 0) ? (pct > 0 ? 'text-out' : 'text-in') : 'text-ink-2'}>
                         {pct > 0 ? '▲' : '▼'} {Math.abs(pct)}%
                       </span>{' '}
                       <span className="text-ink-3">{vs}</span>
